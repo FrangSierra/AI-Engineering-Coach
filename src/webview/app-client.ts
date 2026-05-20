@@ -132,9 +132,71 @@ export function createVsCodeAppClient(api: VsCodeApi): AppClient {
   };
 }
 
+export interface BrowserAppClientOptions {
+  rpcPath?: string;
+  storageKey?: string;
+  fetchFn?: typeof fetch;
+}
+
+export function createBrowserAppClient(options: BrowserAppClientOptions = {}): AppClient {
+  const rpcPath = options.rpcPath ?? '/api/rpc';
+  const storageKey = options.storageKey ?? 'ai-engineer-coach:view-state';
+  const fetchFn = options.fetchFn ?? globalThis.fetch;
+  let memoryState: unknown = null;
+
+  return {
+    async request<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T> {
+      if (typeof fetchFn !== 'function') {
+        throw new Error('Browser app client requires fetch');
+      }
+
+      const response = await fetchFn(rpcPath, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ method, params }),
+      });
+      const data = await response.json() as { error?: string; data?: T };
+      if (!response.ok || data.error) {
+        throw new Error(data.error ?? `Local RPC failed: ${method}`);
+      }
+      return data.data as T;
+    },
+    getState() {
+      if (typeof window === 'undefined') {
+        return memoryState;
+      }
+      const raw = window.localStorage.getItem(storageKey);
+      if (!raw) {
+        return memoryState;
+      }
+      try {
+        return JSON.parse(raw) as unknown;
+      } catch {
+        return memoryState;
+      }
+    },
+    setState(state) {
+      memoryState = state;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(storageKey, JSON.stringify(state));
+      }
+    },
+    addMessageListener(listener) {
+      if (typeof window === 'undefined') {
+        return () => {};
+      }
+
+      const readyTimer = window.setTimeout(() => {
+        listener({ type: 'dataReady', currentWorkspace: '' });
+      }, 0);
+      return () => window.clearTimeout(readyTimer);
+    },
+  };
+}
+
 function createDefaultAppClient(): AppClient {
   const acquireVsCodeApi = resolveAcquireVsCodeApi();
-  return acquireVsCodeApi ? createVsCodeAppClient(acquireVsCodeApi()) : createMemoryAppClient();
+  return acquireVsCodeApi ? createVsCodeAppClient(acquireVsCodeApi()) : createBrowserAppClient();
 }
 
 export function getAppClient(): AppClient {

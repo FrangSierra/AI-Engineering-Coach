@@ -51,6 +51,12 @@
 - Verification passed: `npx vitest run src/webview/app-client.test.ts src/webview/webview-smoke.test.ts src/webview/panel-rpc.test.ts`; `npm run typecheck`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because the durable UI/runtime boundary changed; no `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` change was needed.
 - Next task: `M3-02` serve the reused UI from localhost using a browser `AppClient` adapter.
+- Current task: `M3-02` serve reused UI from localhost.
+- Completed `M3-02`: added a browser fetch-backed `AppClient`, local `/api/rpc` dispatch for dashboard boot methods, real local app HTML shell, static built webview asset serving, a bundled local app server entrypoint, and a Playwright smoke spec for the local shell.
+- Verification passed: `npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`; `npx playwright test --config=playwright.local-app.config.ts`.
+- Permission note: Playwright initially needed approval because sandbox blocked local server bind and Chromium launch; approving the `["npx", "playwright"]` prefix allowed the verification to run.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because local UI hosting, `/api/rpc`, and the browser `AppClient` adapter are now durable architecture.
+- Next task: `M4-01` wire dashboard, timeline, output, patterns, and data explorer pages to complete local server data coverage.
 
 ## Working Notes
 

@@ -101,9 +101,9 @@
       "name": "Serve reused UI from localhost",
       "description": "Serve existing Preact UI through local app with browser fetch adapter.",
       "dependencies": ["M3-01"],
-      "status": "blocked",
+      "status": "done",
       "verification": "Playwright opens localhost dashboard and sees non-empty app shell.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added local reused UI shell, browser fetch AppClient, /api/rpc, local app bundle, and Playwright smoke. Verified with `npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`, and `npx playwright test --config=playwright.local-app.config.ts` after approving the Playwright command outside the sandbox."
     },
     {
       "id": "M4-01",

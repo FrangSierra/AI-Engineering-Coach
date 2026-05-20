@@ -2,15 +2,17 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, and the runtime-neutral webview client seam are complete for the localhost/offline-first port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, and localhost reused UI shell are complete for the offline-first port.
 
 ## Current Task
 
-`M3-01` Introduce UI client abstraction is done.
+`M3-02` Serve reused UI from localhost is done.
 
 ## Next Exact Step
 
-Begin `M3-02`: serve the reused webview UI from localhost and add a browser `AppClient` adapter that targets local endpoints instead of the VS Code bridge.
+Begin `M4-01`: wire dashboard, timeline, output, patterns, and data explorer pages to complete local server data coverage.
+
+Start by enumerating the RPC methods used by those page modules and adding only the smallest local `/api/rpc` method coverage needed for Playwright smoke.
 
 ## Blockers
 
@@ -21,27 +23,19 @@ None known.
 Passed:
 
 ```bash
-rtk proxy npx vitest run src/core/no-vscode-imports.test.ts
-rtk npm run typecheck
-rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
-rtk proxy npx vitest run src/local-app/server.test.ts
-rtk proxy npx vitest run src/core/no-vscode-imports.test.ts src/local-app/server.test.ts
-rtk bash -n scripts/init.sh
-npx vitest run src/core/cache.test.ts src/local-app/server.test.ts
+npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts
 npm run typecheck
+npm run build
 node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
-npx vitest run src/webview/app-client.test.ts src/webview/webview-smoke.test.ts src/webview/panel-rpc.test.ts
+npx playwright test --config=playwright.local-app.config.ts
 ```
 
-Note: `rtk npx vitest run src/core/no-vscode-imports.test.ts` failed because this environment resolved `rtk npx` through npm script lookup. The same Vitest command passed via `rtk proxy npx ...`.
-Note: a direct localhost socket-bind test for `M2-01` failed in this sandbox with `listen EPERM: operation not permitted 127.0.0.1`; final coverage uses the route resolver plus server factory.
+Permission note: `npx playwright ...` required approval outside the sandbox because local server bind and Chromium launch were blocked. The `["npx", "playwright"]` prefix is now approved.
 
 ## Docs Memory Decision
 
-Updated `docs/ARCHITECTURE.md` because the durable UI/runtime boundary now includes `src/webview/app-client.ts` plus shared state helpers. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because user-facing scope and privacy behavior did not change.
+Updated `docs/ARCHITECTURE.md` because local UI hosting, `/api/rpc`, and the browser `AppClient` adapter are now durable architecture.
 
 ## Scope Reminder
 
-Next implementation task must be `M3-02`: serve the reused UI from localhost through the new `AppClient` seam. Do not mix in new page wiring beyond what is needed to boot the reused shell.
-
-Each future completed step must check whether durable docs need updates, update them when needed, and commit verified work.
+Next task must be `M4-01`. Do not start improvement features, privacy controls, or Phase 2 online work yet.

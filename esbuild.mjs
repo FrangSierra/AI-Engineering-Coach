@@ -57,6 +57,18 @@ const cacheWriteWorkerBuild = esbuild.build({
   external: ['vscode'],
 });
 
+// Bundle the localhost app server
+const localAppBuild = esbuild.build({
+  entryPoints: ['src/local-app/main.ts'],
+  bundle: true,
+  platform: 'node',
+  target: 'es2022',
+  format: 'cjs',
+  outfile: 'dist/local-app/server.js',
+  sourcemap: true,
+  external: ['vscode'],
+});
+
 // Bundle the webview script
 const webviewBuild = esbuild.build({
   entryPoints: ['src/webview/app.ts'],
@@ -68,7 +80,7 @@ const webviewBuild = esbuild.build({
   sourcemap: true,
 });
 
-await Promise.all([extensionBuild, workerBuild, parseWorkerBuild, cacheWriteWorkerBuild, webviewBuild]);
+await Promise.all([extensionBuild, workerBuild, parseWorkerBuild, cacheWriteWorkerBuild, localAppBuild, webviewBuild]);
 
 // Copy static webview assets
 const webviewDist = 'dist/webview';
@@ -157,6 +169,16 @@ if (isWatch) {
     outfile: 'dist/webview/app.js',
     sourcemap: true,
   });
-  await Promise.all([ctx1.watch(), ctx2.watch(), ctx3.watch(), ctx4.watch(), ctx5.watch()]);
+  const ctx6 = await esbuild.context({
+    entryPoints: ['src/local-app/main.ts'],
+    bundle: true,
+    platform: 'node',
+    target: 'es2022',
+    format: 'cjs',
+    outfile: 'dist/local-app/server.js',
+    sourcemap: true,
+    external: ['vscode'],
+  });
+  await Promise.all([ctx1.watch(), ctx2.watch(), ctx3.watch(), ctx4.watch(), ctx5.watch(), ctx6.watch()]);
   console.log('Watching for changes...');
 }

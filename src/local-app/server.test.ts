@@ -137,6 +137,38 @@ describe('local server', () => {
     expect(payload.harnessBreakdown).toEqual({ labels: ['Codex'], sessions: [1], requests: [2] });
   });
 
+  it('serves browser AppClient RPC methods from parsed local state', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const stats = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getStats', params: {} }));
+    expect(stats.statusCode).toBe(200);
+    expect(JSON.parse(stats.body)).toEqual({
+      data: {
+        totalSessions: 1,
+        totalWorkspaces: 1,
+        totalRequests: 2,
+      },
+    });
+
+    const harnesses = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getHarnesses' }));
+    expect(harnesses.statusCode).toBe(200);
+    expect(JSON.parse(harnesses.body)).toEqual({ data: ['Codex'] });
+  });
+
+  it('requires reload before serving browser AppClient RPC data', async () => {
+    const app = createLocalApp({ core: makeFixtureCore() });
+
+    const response = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getStats' }));
+
+    expect(response.statusCode).toBe(409);
+    expect(JSON.parse(response.body)).toEqual({ error: 'not_loaded' });
+  });
+
   it('requires reload before serving dashboard data', async () => {
     const app = createLocalApp({ core: makeFixtureCore() });
 
@@ -171,7 +203,8 @@ describe('local server', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.contentType).toContain('text/html');
-    expect(response.body).toContain('AI Engineering Coach local app placeholder');
+    expect(response.body).toContain('<main id="content"></main>');
+    expect(response.body).toContain('/dist/webview/app.js');
   });
 
   it('creates a Node HTTP server for the routed local app', () => {

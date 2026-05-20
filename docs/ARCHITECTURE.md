@@ -44,7 +44,7 @@ interface AppClient {
 
 Adapters:
 - VS Code: `postMessage` bridge.
-- Local app: `fetch('/api/rpc')` or focused REST endpoints.
+- Local app: `fetch('/api/rpc')` browser adapter, plus focused REST endpoints.
 
 Current UI seam:
 - `src/webview/app-client.ts` owns the runtime-specific client implementation.
@@ -69,6 +69,7 @@ Local server should expose small endpoints:
 - `GET /api/health`
 - `POST /api/reload`
 - `GET /api/dashboard`
+- `POST /api/rpc`
 - `GET /api/session/:id`
 - `GET /api/images`
 - `GET /api/privacy/inventory`
@@ -108,10 +109,11 @@ Completed porting groundwork:
 - Core public API facade has been introduced in `src/core/public-api.ts`.
 - VS Code language-model rule compilation has been moved behind a webview adapter.
 - A guard test checks production `src/core` files for forbidden VS Code imports/API markers.
-- Local app server skeleton exists under `src/local-app/` with a health route and static host placeholder.
-- Local app server exposes `POST /api/reload`, `GET /api/dashboard`, and `POST /api/cache/clear` using the core public API and in-memory parsed state.
+- Local app server skeleton exists under `src/local-app/` with a health route and reused webview static host.
+- Local app server exposes `POST /api/reload`, `GET /api/dashboard`, `POST /api/rpc`, and `POST /api/cache/clear` using the core public API and in-memory parsed state.
 - Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
 - Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.
+- Browser local UI loads the reused webview bundle from `dist/webview/` and uses the browser `AppClient` to target local endpoints.
 
 Next architectural step:
-- serve the reused webview bundle from localhost with a browser `AppClient` adapter that targets local endpoints instead of the VS Code bridge.
+- wire primary observe/measure pages to complete local server data coverage beyond the initial dashboard shell.

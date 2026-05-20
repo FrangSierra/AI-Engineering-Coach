@@ -97,4 +97,33 @@ describe('app-client', () => {
     }));
     expect(onDataReady).toHaveBeenCalledWith('workspace-a');
   });
+
+  it('uses fetch for browser RPC requests', async () => {
+    const fetchFn = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { totalSessions: 3 } }),
+    });
+
+    const { createBrowserAppClient } = await import('./app-client');
+    const client = createBrowserAppClient({ rpcPath: '/api/rpc', fetchFn });
+
+    await expect(client.request('getStats', { harness: 'Codex' })).resolves.toEqual({ totalSessions: 3 });
+    expect(fetchFn).toHaveBeenCalledWith('/api/rpc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ method: 'getStats', params: { harness: 'Codex' } }),
+    });
+  });
+
+  it('signals dataReady automatically for the browser shell', async () => {
+    vi.useFakeTimers();
+    const { createBrowserAppClient } = await import('./app-client');
+    const listener = vi.fn();
+
+    createBrowserAppClient({ fetchFn: vi.fn() }).addMessageListener(listener);
+    vi.runOnlyPendingTimers();
+
+    expect(listener).toHaveBeenCalledWith({ type: 'dataReady', currentWorkspace: '' });
+    vi.useRealTimers();
+  });
 });
