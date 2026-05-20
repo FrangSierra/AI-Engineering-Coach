@@ -5,7 +5,7 @@
 
 /* Shared state and progression helpers for the learning page. */
 
-import { vscode } from './shared';
+import { getViewState, mergeViewState } from './shared';
 
 export interface ConceptDef {
   id: string;
@@ -174,7 +174,7 @@ const DEFAULT_LEARNING_STATE: LearningState = {
 };
 
 export function getState(): LearningState {
-  const s = vscode.getState() as Record<string, unknown> | null;
+  const s = getViewState<Record<string, unknown>>();
   const ls = (s?.learningState ?? {}) as Partial<LearningState>;
   return {
     ...DEFAULT_LEARNING_STATE,
@@ -196,8 +196,7 @@ export function getState(): LearningState {
 }
 
 export function saveState(ls: LearningState): void {
-  const s = (vscode.getState() as Record<string, unknown>) ?? {};
-  vscode.setState({ ...s, learningState: ls });
+  mergeViewState({ learningState: ls });
 }
 
 export function isInLearningPath(state: LearningState, lang: string, conceptId: string): boolean {

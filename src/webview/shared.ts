@@ -5,15 +5,8 @@
 
 /* Shared webview utilities -- RPC, DOM helpers, Chart.js setup */
 
-declare function acquireVsCodeApi(): { postMessage(msg: unknown): void; getState(): unknown; setState(s: unknown): void };
-export const vscode = acquireVsCodeApi();
-
-/* ---- RPC helper ---- */
-let rpcId = 0;
-const RPC_TIMEOUT_MS = 120_000;
-const RPC_LLM_TIMEOUT_MS = 300_000;
-const LLM_METHODS = new Set(['generateRule', 'explainOccurrence']);
-const pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+import { getAppClient } from './app-client';
+export { createMemoryAppClient, createVsCodeAppClient, getAppClient, resetAppClient, setAppClient, type AppClient, type AppClientMessage } from './app-client';
 
 /**
  * Send a typed RPC call. Pass the expected result type as the generic, e.g.
@@ -21,19 +14,7 @@ const pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Err
  * The return value is cast at the boundary.
  */
 export function rpc<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const id = String(++rpcId);
-    const timeoutMs = LLM_METHODS.has(method) ? RPC_LLM_TIMEOUT_MS : RPC_TIMEOUT_MS;
-    const timer = setTimeout(() => {
-      pending.delete(id);
-      reject(new Error(`RPC timeout: ${method}`));
-    }, timeoutMs);
-    pending.set(id, {
-      resolve: (v: unknown) => { clearTimeout(timer); resolve(v as T); },
-      reject: (e: Error) => { clearTimeout(timer); reject(e); },
-    });
-    vscode.postMessage({ type: 'request', id, method, params });
-  });
+  return getAppClient().request<T>(method, params);
 }
 
 /**
@@ -54,17 +35,7 @@ export function initMessageListener(
   onProgress: (msg: { phase: number; detail?: string; pct: number; sessions?: number; linesOfCode?: number; toolCalls?: number; imagesAnalyzed?: number; filesEdited?: number; requests?: number; workspacePlan?: string[]; workspaceDone?: string }) => void,
   onDataReady: (currentWorkspace: string) => void,
 ): void {
-  window.addEventListener('message', (ev) => {
-    const msg = ev.data as Record<string, unknown>;
-    if (msg.type === 'response' && pending.has(msg.id as string)) {
-      const { resolve, reject } = pending.get(msg.id as string)!;
-      pending.delete(msg.id as string);
-      if (msg.data && typeof msg.data === 'object' && (msg.data as Record<string, unknown>).error) {
-        reject(new Error(String((msg.data as Record<string, unknown>).error)));
-      } else {
-        resolve(msg.data);
-      }
-    }
+  getAppClient().addMessageListener((msg) => {
     if (msg.type === 'progress') {
       onProgress({
         phase: msg.phase as number,
@@ -84,6 +55,19 @@ export function initMessageListener(
       onDataReady(msg.currentWorkspace as string);
     }
   });
+}
+
+export function getViewState<T = Record<string, unknown>>(): T | null {
+  return getAppClient().getState() as T | null;
+}
+
+export function setViewState(state: Record<string, unknown>): void {
+  getAppClient().setState(state);
+}
+
+export function mergeViewState(patch: Record<string, unknown>): void {
+  const state = getViewState<Record<string, unknown>>() ?? {};
+  setViewState({ ...state, ...patch });
 }
 
 /* ---- Chart.js import (bundled via esbuild) ---- */

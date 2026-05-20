@@ -6,7 +6,7 @@
 /* Level Up: tabbed page for learning, achievements, SDLC, and sharing */
 
 import { DateFilter } from '../core/types';
-import { rpc, vscode } from './shared';
+import { rpc, getViewState, mergeViewState } from './shared';
 import { html, render, type ComponentChildren } from './render';
 import { SVG } from './svg-icons';
 import { renderAchievements } from './page-achievements';
@@ -70,9 +70,9 @@ const LAB_TABS: { id: string; label: string; icon: ComponentChildren; experiment
   { id: 'share',        label: 'Share',        icon: SVG.share,    experiment: 'shareCard',      render: renderShareCard },
 ];
 
-/** Read current feature state from vscode webview state — all enabled by default */
+/** Read current feature state from client-backed view state — all enabled by default. */
 export function getExperiments(): Record<ExperimentKey, boolean> {
-  const state = vscode.getState() as Record<string, unknown> | null;
+  const state = getViewState<Record<string, unknown>>();
   const saved = (state?.experiments ?? {}) as Record<string, boolean>;
   const result: Record<string, boolean> = {};
   for (const key of EXPERIMENT_KEYS) {
@@ -82,9 +82,9 @@ export function getExperiments(): Record<ExperimentKey, boolean> {
 }
 
 export function setExperiment(key: ExperimentKey, enabled: boolean): void {
-  const state = (vscode.getState() as Record<string, unknown>) ?? {};
+  const state = getViewState<Record<string, unknown>>() ?? {};
   const experiments = { ...(state.experiments as Record<string, boolean> ?? {}), [key]: enabled };
-  vscode.setState({ ...state, experiments });
+  mergeViewState({ experiments });
 }
 
 export function isExperimentEnabled(key: ExperimentKey): boolean {
@@ -93,13 +93,12 @@ export function isExperimentEnabled(key: ExperimentKey): boolean {
 
 /** Remember the active lab tab across renders */
 function getActiveLabTab(): string {
-  const state = vscode.getState() as Record<string, unknown> | null;
+  const state = getViewState<Record<string, unknown>>();
   return (state?.activeLabTab as string) || 'learning';
 }
 
 function setActiveLabTab(id: string): void {
-  const state = (vscode.getState() as Record<string, unknown>) ?? {};
-  vscode.setState({ ...state, activeLabTab: id });
+  mergeViewState({ activeLabTab: id });
 }
 
 /* ── Render ───────────────────────────────────────────────────────── */
@@ -208,7 +207,7 @@ export async function renderLevelUp(container: HTMLElement, filter: DateFilter):
 /** Populate numeric badges on sub-tabs */
 function refreshTabBadges(filter: DateFilter): void {
   // Learning: number of solved quizzes
-  const ls = vscode.getState() as Record<string, unknown> | null;
+  const ls = getViewState<Record<string, unknown>>();
   const solved = ((ls?.learningState as Record<string, unknown>)?.solved as number) ?? 0;
   setBadgeText('lu-badge-learning', solved);
 

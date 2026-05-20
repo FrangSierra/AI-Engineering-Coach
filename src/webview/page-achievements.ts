@@ -6,7 +6,7 @@
 /* Achievement System -- Roadmap-style achievement page for AI Engineers */
 
 import { DateFilter, DailyActivity } from '../core/types';
-import { rpc, rpcAllSettled, formatNum, COLORS, vscode, PROGRESS_ALMOST, PROGRESS_STARTED } from './shared';
+import { rpc, rpcAllSettled, formatNum, COLORS, getViewState, mergeViewState, PROGRESS_ALMOST, PROGRESS_STARTED } from './shared';
 import { html, render, LoadingScreen, type ComponentChildren } from './render';
 import { SVG } from './svg-icons';
 
@@ -54,14 +54,13 @@ interface AchievementState {
 }
 
 function getAchState(): AchievementState {
-  const s = vscode.getState() as Record<string, unknown> | null;
+  const s = getViewState<Record<string, unknown>>();
   const as = (s?.achievementState ?? {}) as Partial<AchievementState>;
   return { unlockDates: as.unlockDates ?? {} };
 }
 
 function saveAchState(state: AchievementState): void {
-  const s = (vscode.getState() as Record<string, unknown>) ?? {};
-  vscode.setState({ ...s, achievementState: state });
+  mergeViewState({ achievementState: state });
 }
 
 /* ── Constants ────────────────────────────────────────────────────── */

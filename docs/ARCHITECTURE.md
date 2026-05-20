@@ -37,12 +37,18 @@ The UI should call a runtime-neutral client:
 ```ts
 interface AppClient {
   request<T>(method: string, params?: Record<string, unknown>): Promise<T>;
+  getState(): unknown;
+  setState(state: unknown): void;
 }
 ```
 
 Adapters:
 - VS Code: `postMessage` bridge.
 - Local app: `fetch('/api/rpc')` or focused REST endpoints.
+
+Current UI seam:
+- `src/webview/app-client.ts` owns the runtime-specific client implementation.
+- `src/webview/shared.ts` exposes `rpc`, `getViewState`, and `mergeViewState` so page modules do not call `acquireVsCodeApi()` directly.
 
 LLM providers should be optional:
 - `none`,
@@ -105,6 +111,7 @@ Completed porting groundwork:
 - Local app server skeleton exists under `src/local-app/` with a health route and static host placeholder.
 - Local app server exposes `POST /api/reload`, `GET /api/dashboard`, and `POST /api/cache/clear` using the core public API and in-memory parsed state.
 - Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
+- Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.
 
 Next architectural step:
-- introduce a runtime-neutral UI client abstraction before serving the reused webview UI from localhost.
+- serve the reused webview bundle from localhost with a browser `AppClient` adapter that targets local endpoints instead of the VS Code bridge.

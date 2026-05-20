@@ -91,9 +91,9 @@
       "name": "Introduce UI client abstraction",
       "description": "Replace direct VS Code RPC assumptions with runtime-neutral client interface.",
       "dependencies": ["M2-02"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests for client adapter behavior.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added `src/webview/app-client.ts` for runtime-neutral request/state access, updated `src/webview/shared.ts` and stateful webview pages to consume that abstraction, and added `src/webview/app-client.test.ts`. Verified with `npx vitest run src/webview/app-client.test.ts src/webview/webview-smoke.test.ts src/webview/panel-rpc.test.ts`, `npm run typecheck`, and `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M3-02",

@@ -8,7 +8,7 @@
 import { DateFilter } from '../core/types';
 import { FF_TOKEN_REPORTING_ENABLED } from '../core/constants';
 
-import { rpc, createChart, destroyChartById, COLORS, formatNum, vscode } from './shared';
+import { rpc, createChart, destroyChartById, COLORS, formatNum, getViewState, mergeViewState } from './shared';
 import { html, render, CanvasEl, StatCard } from './render';
 
 interface AiCreditBdData {
@@ -78,7 +78,7 @@ let selectedBurndownModel = 'all';
 
 /** Fast local restore from webview state (survives tab switches). */
 function loadModelBudgetsFromWebviewState(): Record<string, number> {
-  const s = vscode.getState() as Record<string, unknown> | null;
+  const s = getViewState<Record<string, unknown>>();
   return (s?.modelBudgets as Record<string, number>) ?? {};
 }
 
@@ -89,8 +89,7 @@ function saveModelBudgets(): void {
     if (v > 0) toSave[k] = v;
   }
   // Webview state (fast, survives tab switch)
-  const s = (vscode.getState() as Record<string, unknown>) ?? {};
-  vscode.setState({ ...s, modelBudgets: toSave });
+  mergeViewState({ modelBudgets: toSave });
   // Disk persistence (survives reload/restart)
   rpc('saveModelBudgets', { budgets: toSave }).catch(() => { /* best effort */ });
 }
@@ -109,12 +108,11 @@ async function loadModelBudgetsFromDisk(): Promise<void> {
         }
       }
       // Also update webview state with merged result
-      const s = (vscode.getState() as Record<string, unknown>) ?? {};
       const toSave: Record<string, number> = {};
       for (const [k2, v2] of Object.entries(modelBudgets)) {
         if (v2 > 0) toSave[k2] = v2;
       }
-      vscode.setState({ ...s, modelBudgets: toSave });
+      mergeViewState({ modelBudgets: toSave });
     }
   } catch { /* first load, no data yet */ }
 }

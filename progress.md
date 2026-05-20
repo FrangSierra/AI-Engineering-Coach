@@ -45,6 +45,12 @@
 - Verification passed: `npx vitest run src/core/cache.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because current local API shape and implemented local storage namespace changed; no `docs/PRIVACY_MODEL.md` update needed because the default `~/.ai-engineer-coach/` write location was already the documented privacy contract.
 - Next task: `M3-01` introduce a runtime-neutral UI client abstraction for localhost and VS Code adapters.
+- Current task: `M3-01` introduce a runtime-neutral UI client abstraction.
+- Completed `M3-01`: added `src/webview/app-client.ts` as the runtime-neutral request/state seam, updated `src/webview/shared.ts` to delegate RPC and view-state access through that seam, and replaced direct `vscode.getState()` / `vscode.setState()` calls in the stateful webview pages.
+- Added focused jsdom coverage in `src/webview/app-client.test.ts` for VS Code bridge request/response handling, injected-client delegation, and progress/data-ready listener wiring.
+- Verification passed: `npx vitest run src/webview/app-client.test.ts src/webview/webview-smoke.test.ts src/webview/panel-rpc.test.ts`; `npm run typecheck`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because the durable UI/runtime boundary changed; no `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` change was needed.
+- Next task: `M3-02` serve the reused UI from localhost using a browser `AppClient` adapter.
 
 ## Working Notes
 
