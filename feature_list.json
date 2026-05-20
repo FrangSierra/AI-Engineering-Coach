@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "project": "AI Engineering Coach Localhost Port",
+    "updated": "2026-05-20",
+    "policy": "Work exactly one ready task at a time. Add unit tests for non-UI code. Add Playwright coverage for changed UI behavior. Never weaken tests to move forward."
+  },
+  "features": [
+    {
+      "id": "H0-01",
+      "phase": "Harness",
+      "name": "Create project harness",
+      "description": "Add startup instructions, product scope, architecture, privacy model, feature tracker, progress log, handoff, and init script.",
+      "dependencies": [],
+      "status": "done",
+      "verification": "Validate feature_list.json parses and scripts/init.sh shell syntax.",
+      "evidence": "2026-05-20: `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"` passed; `rtk bash -n scripts/init.sh` passed."
+    },
+    {
+      "id": "M1-01",
+      "phase": "MVP Core Extraction",
+      "name": "Map VS Code coupling points",
+      "description": "List every VS Code import/API dependency and classify as core leak, UI bridge, storage, auth, LLM, or command shell.",
+      "dependencies": ["H0-01"],
+      "status": "ready",
+      "verification": "Produce docs/porting-vscode-coupling.md with file references. No source changes required.",
+      "evidence": ""
+    },
+    {
+      "id": "M1-02",
+      "phase": "MVP Core Extraction",
+      "name": "Define core public API",
+      "description": "Create stable parser/analyzer API surface for local server and VS Code adapter.",
+      "dependencies": ["M1-01"],
+      "status": "blocked",
+      "verification": "Unit tests cover API against fixtures.",
+      "evidence": ""
+    },
+    {
+      "id": "M1-03",
+      "phase": "MVP Core Extraction",
+      "name": "Prove core has no VS Code imports",
+      "description": "Add a check or test that fails if core modules import vscode.",
+      "dependencies": ["M1-02"],
+      "status": "blocked",
+      "verification": "Unit test or script fails on forbidden imports.",
+      "evidence": ""
+    },
+    {
+      "id": "M2-01",
+      "phase": "MVP Local Server",
+      "name": "Add localhost server skeleton",
+      "description": "Add Node server with health endpoint and static host placeholder.",
+      "dependencies": ["M1-03"],
+      "status": "blocked",
+      "verification": "Server unit/API test passes for /api/health.",
+      "evidence": ""
+    },
+    {
+      "id": "M2-02",
+      "phase": "MVP Local Server",
+      "name": "Add reload and dashboard API",
+      "description": "Expose local parse/reload and dashboard data endpoints using core API.",
+      "dependencies": ["M2-01"],
+      "status": "blocked",
+      "verification": "API tests with fixtures verify reload and dashboard payload.",
+      "evidence": ""
+    },
+    {
+      "id": "M2-03",
+      "phase": "MVP Local Server",
+      "name": "Move local cache to app namespace",
+      "description": "Use ~/.ai-engineer-coach for local app cache and settings.",
+      "dependencies": ["M2-02"],
+      "status": "blocked",
+      "verification": "Unit tests verify cache paths and clear-cache behavior.",
+      "evidence": ""
+    },
+    {
+      "id": "M3-01",
+      "phase": "MVP UI Reuse",
+      "name": "Introduce UI client abstraction",
+      "description": "Replace direct VS Code RPC assumptions with runtime-neutral client interface.",
+      "dependencies": ["M2-02"],
+      "status": "blocked",
+      "verification": "Unit tests for client adapter behavior.",
+      "evidence": ""
+    },
+    {
+      "id": "M3-02",
+      "phase": "MVP UI Reuse",
+      "name": "Serve reused UI from localhost",
+      "description": "Serve existing Preact UI through local app with browser fetch adapter.",
+      "dependencies": ["M3-01"],
+      "status": "blocked",
+      "verification": "Playwright opens localhost dashboard and sees non-empty app shell.",
+      "evidence": ""
+    },
+    {
+      "id": "M4-01",
+      "phase": "MVP Pages",
+      "name": "Wire dashboard timeline output patterns data explorer",
+      "description": "Connect primary observe/measure pages to local server data.",
+      "dependencies": ["M3-02"],
+      "status": "blocked",
+      "verification": "Playwright smoke covers each wired page.",
+      "evidence": ""
+    },
+    {
+      "id": "M5-01",
+      "phase": "MVP Improvement Features",
+      "name": "Wire local rules and context health",
+      "description": "Run anti-patterns, rule editor, playground, trust gate, and static context health without network.",
+      "dependencies": ["M4-01"],
+      "status": "blocked",
+      "verification": "Unit tests for rule/trust logic plus Playwright editor/context flows.",
+      "evidence": ""
+    },
+    {
+      "id": "M6-01",
+      "phase": "MVP Skill Finder Lite",
+      "name": "Add offline skill finder lite",
+      "description": "Detect repeated prompt clusters locally and generate skill drafts from templates.",
+      "dependencies": ["M5-01"],
+      "status": "blocked",
+      "verification": "Unit tests with fixtures plus Playwright draft preview/export flow.",
+      "evidence": ""
+    },
+    {
+      "id": "M7-01",
+      "phase": "MVP Learning Achievements",
+      "name": "Wire local learning and achievements",
+      "description": "Persist XP, streaks, achievements, and template quizzes locally.",
+      "dependencies": ["M4-01"],
+      "status": "blocked",
+      "verification": "Unit tests for scoring plus Playwright achievements page.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-01",
+      "phase": "MVP Privacy Safety",
+      "name": "Add privacy inventory and controls",
+      "description": "Show read/write locations, offline mode, clear cache, redacted export, and full-prompt persistence setting.",
+      "dependencies": ["M4-01"],
+      "status": "blocked",
+      "verification": "Playwright settings/privacy flow. Unit tests for redaction.",
+      "evidence": ""
+    },
+    {
+      "id": "P2-01",
+      "phase": "Phase 2 Online",
+      "name": "Design leaderboard payload schema",
+      "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
+      "dependencies": ["M8-01"],
+      "status": "blocked",
+      "verification": "Schema tests reject forbidden fields.",
+      "evidence": ""
+    },
+    {
+      "id": "P2-02",
+      "phase": "Phase 2 Online",
+      "name": "Add upload preview and opt-in sync",
+      "description": "Let user preview exact aggregate payload before enabling sync.",
+      "dependencies": ["P2-01"],
+      "status": "blocked",
+      "verification": "Playwright verifies opt-in and preview gate.",
+      "evidence": ""
+    },
+    {
+      "id": "P2-03",
+      "phase": "Phase 2 Online",
+      "name": "Build hosted leaderboard",
+      "description": "Create hosted webpage with pseudonymous rankings and private friend groups.",
+      "dependencies": ["P2-02"],
+      "status": "blocked",
+      "verification": "API contract tests and Playwright hosted flow.",
+      "evidence": ""
+    }
+  ]
+}

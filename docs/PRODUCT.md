@@ -1,0 +1,54 @@
+# Product Plan
+
+## Product Promise
+
+Private local dashboard for AI coding practice across Codex, Claude, OpenCode, VS Code, Xcode Copilot, and GitHub Copilot CLI logs. No cloud. No account. No VS Code required.
+
+## MVP Scope
+
+The MVP is a localhost Node app that reuses the existing webview UI and core analytics while removing the VS Code runtime requirement.
+
+MVP includes:
+- localhost browser app,
+- offline mode by default,
+- configurable log paths,
+- local cache under `~/.ai-engineer-coach/`,
+- dashboard, timeline, output stats, patterns, anti-patterns, rule editor, rule playground, context health, skill finder lite, learning, achievements, and data explorer,
+- privacy page showing what is read, written, cached, and never uploaded,
+- Playwright smoke coverage for each major page.
+
+## MVP Non-Goals
+
+MVP does not include:
+- GitHub PR stats,
+- Copilot coding agent run stats,
+- collaborator stats,
+- remote catalog browsing,
+- raw GitHub skill downloads,
+- social share buttons,
+- leaderboard/ranking,
+- cloud LLM rule compiler,
+- cloud LLM context review,
+- cloud LLM skill triage,
+- cloud quiz generation.
+
+## Phase 2 Scope
+
+Phase 2 adds opt-in online features after the offline app is stable:
+- anonymous/pseudonymous profile,
+- private friend groups,
+- public leaderboard,
+- aggregate score upload,
+- hosted webpage,
+- account delete/export,
+- explicit upload preview before every first sync.
+
+Phase 2 must never upload prompts, responses, file paths, repo names, workspace names, screenshots, exact timestamps, or raw session records.
+
+## Product Decisions
+
+- Offline-first is default.
+- Online features are opt-in modules.
+- Privacy state is visible in the UI.
+- VS Code extension remains an adapter, not the core runtime.
+- Cloud AI features can return later through explicit provider adapters.
