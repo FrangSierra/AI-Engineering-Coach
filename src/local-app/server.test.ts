@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCorePublicApi, type CorePublicApi } from '../core/public-api';
 import type { Session, SessionRequest } from '../core/types';
 import { createLocalApp, createLocalServer, routeLocalRequest } from './server';
@@ -65,6 +65,7 @@ function makeFixtureCore(): CorePublicApi {
     ...core,
     parser: {
       ...core.parser,
+      clearCache: vi.fn(),
       findLogsDirs: () => ['/fixture/logs'],
       parseAllLogsAsyncDetailed: async () => ({
         result: {
@@ -143,6 +144,26 @@ describe('local server', () => {
 
     expect(response.statusCode).toBe(409);
     expect(JSON.parse(response.body)).toEqual({ error: 'not_loaded' });
+  });
+
+  it('clears parser cache and in-memory dashboard state', async () => {
+    const core = makeFixtureCore();
+    const app = createLocalApp({
+      core,
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const cleared = await app.routeLocalRequest('POST', '/api/cache/clear');
+
+    expect(cleared.statusCode).toBe(200);
+    expect(JSON.parse(cleared.body)).toEqual({ cleared: true });
+    expect(core.parser.clearCache).toHaveBeenCalledTimes(1);
+
+    const dashboard = await app.routeLocalRequest('GET', '/api/dashboard');
+    expect(dashboard.statusCode).toBe(409);
+    expect(JSON.parse(dashboard.body)).toEqual({ error: 'not_loaded' });
   });
 
   it('serves a static host placeholder', async () => {

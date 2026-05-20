@@ -12,6 +12,7 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { Session, Workspace } from './types';
 import { warnCore } from './log';
@@ -88,9 +89,8 @@ export interface CacheData {
 
 /* ---- Paths ---- */
 
-const CACHE_DIR = path.join(process.env.HOME || process.env.USERPROFILE || '', '.copilot-analytics-cache');
-const CACHE_FILE = path.join(CACHE_DIR, 'parsed.json');
-const CACHE_META = path.join(CACHE_DIR, 'meta.json');
+export const LOCAL_APP_HOME_ENV = 'AI_ENGINEER_COACH_HOME';
+export const LOCAL_APP_DIR_NAME = '.ai-engineer-coach';
 
 const CACHE_VERSION = 9;
 
@@ -104,6 +104,31 @@ interface SerializedCachePayload {
   sessions: Session[];
   editLocIndex: Array<[string, Array<[string, number]>]>;
   sessionSourceIndex: Array<[string, SessionSource]>;
+}
+
+export interface LocalAppCachePaths {
+  rootDir: string;
+  cacheFile: string;
+  cacheMeta: string;
+  sidebarStatsFile: string;
+}
+
+export function getLocalAppDataDir(): string {
+  const override = process.env[LOCAL_APP_HOME_ENV]?.trim();
+  if (override) return override;
+
+  const homeDir = process.env.HOME || process.env.USERPROFILE || os.homedir();
+  return path.join(homeDir, LOCAL_APP_DIR_NAME);
+}
+
+export function getLocalAppCachePaths(): LocalAppCachePaths {
+  const rootDir = getLocalAppDataDir();
+  return {
+    rootDir,
+    cacheFile: path.join(rootDir, 'parsed.json'),
+    cacheMeta: path.join(rootDir, 'meta.json'),
+    sidebarStatsFile: path.join(rootDir, 'sidebar-stats.json'),
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -257,12 +282,13 @@ export function findStaleDirs(
 
 export async function loadCacheData(): Promise<CacheData | null> {
   try {
-    if (!fs.existsSync(CACHE_META) || !fs.existsSync(CACHE_FILE)) return null;
-    const meta = readCacheMetaPayload(JSON.parse(fs.readFileSync(CACHE_META, 'utf-8')) as unknown);
+    const { cacheFile, cacheMeta } = getLocalAppCachePaths();
+    if (!fs.existsSync(cacheMeta) || !fs.existsSync(cacheFile)) return null;
+    const meta = readCacheMetaPayload(JSON.parse(fs.readFileSync(cacheMeta, 'utf-8')) as unknown);
     if (!meta || meta.version !== CACHE_VERSION) return null; // old format – full re-parse
 
     // Read async to avoid blocking the event loop on the 200+ MB cache file
-    const rawStr = await fs.promises.readFile(CACHE_FILE, 'utf-8');
+    const rawStr = await fs.promises.readFile(cacheFile, 'utf-8');
     // Yield before the expensive JSON.parse so any pending IPC messages flush
     await new Promise<void>(r => setTimeout(r, 0));
     const raw = readSerializedCachePayload(JSON.parse(rawStr) as unknown);
@@ -290,7 +316,8 @@ export function saveCacheData(result: ParseResult, dirMetas: DirMetas): void {
   // stripping (stripSessionsForMemory) mutates the sessions.  Defer the
   // actual file write to avoid blocking the event loop.
   try {
-    if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
+    const { rootDir, cacheFile, cacheMeta } = getLocalAppCachePaths();
+    if (!fs.existsSync(rootDir)) fs.mkdirSync(rootDir, { recursive: true });
 
     const serializable = {
       workspaces: Array.from(result.workspaces.entries()),
@@ -308,14 +335,14 @@ export function saveCacheData(result: ParseResult, dirMetas: DirMetas): void {
     // Write immediately via worker thread so the large JSON string can be
     // garbage-collected from the main heap once transferred to the worker.
     const fallbackWrite = (): void => {
-      fs.writeFile(CACHE_FILE, json, 'utf-8', () => {});
-      fs.writeFile(CACHE_META, metaJson, 'utf-8', () => {});
+      fs.writeFile(cacheFile, json, 'utf-8', () => {});
+      fs.writeFile(cacheMeta, metaJson, 'utf-8', () => {});
     };
 
     void import('worker_threads').then(({ Worker }) => {
       try {
         const w = new Worker(path.join(__dirname, 'cache-write-worker.js'), {
-          workerData: { json, metaJson, f: CACHE_FILE, m: CACHE_META },
+          workerData: { json, metaJson, f: cacheFile, m: cacheMeta },
         });
         w.on('error', (e: Error) => console.warn('[cache] worker write error:', e.message));
         w.unref();
@@ -337,12 +364,11 @@ export interface SidebarStats {
   savedAt: number;
 }
 
-const SIDEBAR_STATS_FILE = path.join(CACHE_DIR, 'sidebar-stats.json');
-
 export function loadSidebarStats(): SidebarStats | null {
   try {
-    if (!fs.existsSync(SIDEBAR_STATS_FILE)) return null;
-    const raw = JSON.parse(fs.readFileSync(SIDEBAR_STATS_FILE, 'utf-8')) as Partial<SidebarStats>;
+    const { sidebarStatsFile } = getLocalAppCachePaths();
+    if (!fs.existsSync(sidebarStatsFile)) return null;
+    const raw = JSON.parse(fs.readFileSync(sidebarStatsFile, 'utf-8')) as Partial<SidebarStats>;
     // Reject malformed data missing required fields
     if (!Array.isArray(raw.harnesses) || typeof raw.savedAt !== 'number') return null;
     return raw as SidebarStats;
@@ -353,8 +379,9 @@ export function loadSidebarStats(): SidebarStats | null {
 
 export function saveSidebarStats(stats: SidebarStats): void {
   try {
-    if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
-    fs.writeFileSync(SIDEBAR_STATS_FILE, JSON.stringify(stats), 'utf-8');
+    const { rootDir, sidebarStatsFile } = getLocalAppCachePaths();
+    if (!fs.existsSync(rootDir)) fs.mkdirSync(rootDir, { recursive: true });
+    fs.writeFileSync(sidebarStatsFile, JSON.stringify(stats), 'utf-8');
   } catch {
     // best-effort
   }
@@ -362,13 +389,14 @@ export function saveSidebarStats(stats: SidebarStats): void {
 
 export function clearCache(): void {
   memoryCache = null;
-  try { fs.unlinkSync(CACHE_FILE); } catch (e) {
+  const { cacheFile, cacheMeta, sidebarStatsFile } = getLocalAppCachePaths();
+  try { fs.unlinkSync(cacheFile); } catch (e) {
     console.debug('Cache file removal skipped:', e instanceof Error ? e.message : e);
   }
-  try { fs.unlinkSync(CACHE_META); } catch (e) {
+  try { fs.unlinkSync(cacheMeta); } catch (e) {
     console.debug('Cache meta removal skipped:', e instanceof Error ? e.message : e);
   }
-  try { fs.unlinkSync(SIDEBAR_STATS_FILE); } catch (e) {
+  try { fs.unlinkSync(sidebarStatsFile); } catch (e) {
     console.debug('Sidebar stats removal skipped:', e instanceof Error ? e.message : e);
   }
 }

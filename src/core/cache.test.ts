@@ -8,11 +8,15 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  LOCAL_APP_HOME_ENV,
+  LOCAL_APP_DIR_NAME,
   stripSessionsForMemory,
   computeDirMetas,
   computeDirMetasAsync,
   findStaleDirs,
   getMemoryCache,
+  getLocalAppCachePaths,
+  getLocalAppDataDir,
   setMemoryCache,
   loadSidebarStats,
   saveSidebarStats,
@@ -24,6 +28,7 @@ import { Session } from './types';
 import { createRequest, createSession } from './parser-shared';
 
 const tempDirs: string[] = [];
+const originalLocalAppHome = process.env[LOCAL_APP_HOME_ENV];
 
 function makeTempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-engineer-coach-cache-'));
@@ -36,6 +41,14 @@ afterEach(() => {
     const dir = tempDirs.pop();
     if (dir) fs.rmSync(dir, { recursive: true, force: true });
   }
+
+  if (originalLocalAppHome === undefined) {
+    delete process.env[LOCAL_APP_HOME_ENV];
+  } else {
+    process.env[LOCAL_APP_HOME_ENV] = originalLocalAppHome;
+  }
+
+  clearCache();
 });
 
 function makeSession(): Session {
@@ -220,8 +233,54 @@ describe('memory cache', () => {
   });
 });
 
+describe('local app cache paths', () => {
+  it('uses ~/.ai-engineer-coach by default', () => {
+    delete process.env[LOCAL_APP_HOME_ENV];
+
+    expect(getLocalAppDataDir()).toBe(path.join(os.homedir(), LOCAL_APP_DIR_NAME));
+  });
+
+  it('allows tests and local runs to override the cache root', () => {
+    const cacheRoot = makeTempDir();
+    process.env[LOCAL_APP_HOME_ENV] = cacheRoot;
+
+    expect(getLocalAppDataDir()).toBe(cacheRoot);
+    expect(getLocalAppCachePaths()).toEqual({
+      rootDir: cacheRoot,
+      cacheFile: path.join(cacheRoot, 'parsed.json'),
+      cacheMeta: path.join(cacheRoot, 'meta.json'),
+      sidebarStatsFile: path.join(cacheRoot, 'sidebar-stats.json'),
+    });
+  });
+
+  it('clearCache removes disk artifacts from the local app namespace', () => {
+    const cacheRoot = makeTempDir();
+    process.env[LOCAL_APP_HOME_ENV] = cacheRoot;
+    const paths = getLocalAppCachePaths();
+
+    fs.mkdirSync(paths.rootDir, { recursive: true });
+    fs.writeFileSync(paths.cacheFile, '{}', 'utf-8');
+    fs.writeFileSync(paths.cacheMeta, '{}', 'utf-8');
+    fs.writeFileSync(paths.sidebarStatsFile, '{}', 'utf-8');
+    setMemoryCache({
+      workspaces: new Map(),
+      sessions: [],
+      editLocIndex: new Map(),
+      sessionSourceIndex: new Map(),
+    }, {});
+
+    clearCache();
+
+    expect(getMemoryCache()).toBeNull();
+    expect(fs.existsSync(paths.cacheFile)).toBe(false);
+    expect(fs.existsSync(paths.cacheMeta)).toBe(false);
+    expect(fs.existsSync(paths.sidebarStatsFile)).toBe(false);
+  });
+});
+
 describe('sidebar stats', () => {
   it('saveSidebarStats and loadSidebarStats round-trip', () => {
+    process.env[LOCAL_APP_HOME_ENV] = makeTempDir();
     const stats = { harnesses: ['Local Agent', 'Xcode'], savedAt: Date.now() };
     saveSidebarStats(stats);
     const loaded = loadSidebarStats();

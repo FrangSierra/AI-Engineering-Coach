@@ -81,9 +81,9 @@
       "name": "Move local cache to app namespace",
       "description": "Use ~/.ai-engineer-coach for local app cache and settings.",
       "dependencies": ["M2-02"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests verify cache paths and clear-cache behavior.",
-      "evidence": ""
+      "evidence": "2026-05-20: Moved parsed cache and sidebar stats writes from `.copilot-analytics-cache` to `~/.ai-engineer-coach/`, added `POST /api/cache/clear` to reset parser cache plus in-memory dashboard state, and covered namespace resolution/clear behavior in `src/core/cache.test.ts` and `src/local-app/server.test.ts`. Verified with `npx vitest run src/core/cache.test.ts src/local-app/server.test.ts`, `npm run typecheck`, and `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M3-01",
@@ -91,7 +91,7 @@
       "name": "Introduce UI client abstraction",
       "description": "Replace direct VS Code RPC assumptions with runtime-neutral client interface.",
       "dependencies": ["M2-02"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests for client adapter behavior.",
       "evidence": ""
     },

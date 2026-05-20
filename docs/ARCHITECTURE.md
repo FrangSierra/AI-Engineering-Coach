@@ -103,7 +103,8 @@ Completed porting groundwork:
 - VS Code language-model rule compilation has been moved behind a webview adapter.
 - A guard test checks production `src/core` files for forbidden VS Code imports/API markers.
 - Local app server skeleton exists under `src/local-app/` with a health route and static host placeholder.
-- Local app server exposes `POST /api/reload` and `GET /api/dashboard` using the core public API and in-memory parsed state.
+- Local app server exposes `POST /api/reload`, `GET /api/dashboard`, and `POST /api/cache/clear` using the core public API and in-memory parsed state.
+- Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
 
 Next architectural step:
-- move local app cache/settings to `~/.ai-engineer-coach`, without introducing UI client abstraction yet.
+- introduce a runtime-neutral UI client abstraction before serving the reused webview UI from localhost.

@@ -90,6 +90,13 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
     });
   }
 
+  function clearParsedState(): LocalResponse {
+    core.parser.clearCache();
+    parsed = null;
+    loadedAt = null;
+    return json(200, { cleared: true });
+  }
+
   async function route(method: string, path: string): Promise<LocalResponse> {
     const url = new URL(path, 'http://localhost');
     if (method === 'GET' && url.pathname === '/api/health') {
@@ -108,6 +115,10 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
         loadedAt,
         ...createDashboardPayload(parsed, core),
       });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/cache/clear') {
+      return clearParsedState();
     }
 
     if (method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {

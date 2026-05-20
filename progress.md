@@ -39,6 +39,12 @@
 - Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
 - Commit created: `3bf7ad7 Add local app harness and server groundwork`.
 - Next task: `M2-03` move local cache and settings paths to `~/.ai-engineer-coach/`.
+- Current task: `M2-03` move local cache and settings paths to `~/.ai-engineer-coach/`.
+- Completed `M2-03`: moved parsed cache and sidebar stats writes from `.copilot-analytics-cache` into `~/.ai-engineer-coach/` via shared path helpers in `src/core/cache.ts`, and added `POST /api/cache/clear` so the local app can clear parser disk cache and in-memory dashboard state together.
+- Added focused tests in `src/core/cache.test.ts` for default/override cache paths plus disk artifact cleanup, and in `src/local-app/server.test.ts` for cache-clear API behavior after reload.
+- Verification passed: `npx vitest run src/core/cache.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because current local API shape and implemented local storage namespace changed; no `docs/PRIVACY_MODEL.md` update needed because the default `~/.ai-engineer-coach/` write location was already the documented privacy contract.
+- Next task: `M3-01` introduce a runtime-neutral UI client abstraction for localhost and VS Code adapters.
 
 ## Working Notes
 
