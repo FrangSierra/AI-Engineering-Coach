@@ -15,6 +15,17 @@ import { FIELD_SCHEMA, FUNCTION_CATALOG } from './dsl/index';
 import { parseRule } from './rule-parser';
 import type { DetectionRule } from './types/rule-types';
 
+export interface NaturalLanguageRuleCompileOptions {
+  group?: string;
+  severity?: string;
+  scope?: string;
+}
+
+export type NaturalLanguageRuleCompiler = (
+  prompt: string,
+  options?: NaturalLanguageRuleCompileOptions,
+) => Promise<string | null>;
+
 /**
  * Result of compiling a natural-language description into a rule.
  */
@@ -38,24 +49,23 @@ export interface CompilationResult {
  */
 export async function compileNaturalLanguageRule(
   prompt: string,
-  options?: {
-    group?: string;
-    severity?: string;
-    scope?: string;
-  },
+  options?: NaturalLanguageRuleCompileOptions,
+  llmCompiler?: NaturalLanguageRuleCompiler,
 ): Promise<CompilationResult> {
   const notes: string[] = [];
 
   // Try LLM compilation first
-  try {
-    const markdown = await compileLlm(prompt, options);
-    if (markdown) {
-      const rule = parseRule(markdown);
-      if (rule) return { markdown, rule, usedLlm: true, notes };
-      notes.push('LLM produced invalid rule markdown; falling back to heuristic.');
+  if (llmCompiler) {
+    try {
+      const markdown = await llmCompiler(prompt, options);
+      if (markdown) {
+        const rule = parseRule(markdown);
+        if (rule) return { markdown, rule, usedLlm: true, notes };
+        notes.push('LLM produced invalid rule markdown; falling back to heuristic.');
+      }
+    } catch (err) {
+      notes.push(`LLM unavailable: ${err instanceof Error ? err.message : 'unknown error'}`);
     }
-  } catch (err) {
-    notes.push(`LLM unavailable: ${err instanceof Error ? err.message : 'unknown error'}`);
   }
 
   // Heuristic fallback
@@ -64,50 +74,7 @@ export async function compileNaturalLanguageRule(
   return { markdown, rule, usedLlm: false, notes };
 }
 
-/* ---- LLM-based compilation ---- */
-
-async function compileLlm(
-  prompt: string,
-  options?: { group?: string; severity?: string; scope?: string },
-): Promise<string | null> {
-  // Dynamic import to avoid bundling vscode types
-  let vscode: typeof import('vscode');
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    vscode = require('vscode') as typeof import('vscode');
-  } catch {
-    return null;
-  }
-
-  const lm = vscode.lm;
-  if (!lm) return null;
-
-  const models = await lm.selectChatModels({ family: 'gpt-4.1' });
-  const model = models[0];
-  if (!model) return null;
-
-  const systemPrompt = buildSystemPrompt();
-  const userPrompt = buildUserPrompt(prompt, options);
-
-  const messages = [
-    vscode.LanguageModelChatMessage.User(systemPrompt),
-    vscode.LanguageModelChatMessage.User(userPrompt),
-  ];
-
-  const response = await model.sendRequest(messages, {});
-  let result = '';
-  for await (const chunk of response.text) {
-    result += chunk;
-  }
-
-  // Extract markdown from code block if wrapped
-  const fenced = result.match(/```(?:markdown)?\s*\n([\s\S]*?)```/);
-  if (fenced) return fenced[1].trim();
-  if (result.includes('---')) return result.trim();
-  return null;
-}
-
-function buildSystemPrompt(): string {
+export function buildNaturalLanguageRuleCompilerSystemPrompt(): string {
   const fields = FIELD_SCHEMA.map(f => `  ${f.name}: ${f.type} — ${f.description}`).join('\n');
   const functions = FUNCTION_CATALOG.map(f => `  ${f.signature} — ${f.description}`).join('\n');
 
@@ -172,7 +139,10 @@ Actionable advice.
   expect: clean`;
 }
 
-function buildUserPrompt(prompt: string, options?: { group?: string; severity?: string; scope?: string }): string {
+export function buildNaturalLanguageRuleCompilerUserPrompt(
+  prompt: string,
+  options?: NaturalLanguageRuleCompileOptions,
+): string {
   let text = `Create a rule for: ${prompt}`;
   if (options?.group) text += `\nGroup: ${options.group}`;
   if (options?.severity) text += `\nSeverity: ${options.severity}`;

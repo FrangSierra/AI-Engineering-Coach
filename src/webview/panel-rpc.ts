@@ -39,6 +39,7 @@ import type { SessionRequest, Session } from '../core/types';
 import { errorResult, isString, isNumber, isOptionalString, isRecord } from './panel-shared';
 import { DSL_CHEATSHEET } from './dsl-cheatsheet';
 import { FF_TOKEN_REPORTING_ENABLED } from '../core/constants';
+import { compileNaturalLanguageRuleWithVsCode } from './vscode-rule-compiler';
 
 /**
  * Pick `reqs` or `sessions` based on scope and return them typed as
@@ -1138,7 +1139,11 @@ Explain why this session triggered the rule.`;
     const severity = isString(params?.severity) ? params.severity : undefined;
     const scope = isString(params?.scope) ? params.scope : undefined;
 
-    const result = await compileNaturalLanguageRule(prompt, { group, severity, scope });
+    const result = await compileNaturalLanguageRule(
+      prompt,
+      { group, severity, scope },
+      compileNaturalLanguageRuleWithVsCode,
+    );
     return {
       markdown: result.markdown,
       valid: !!result.rule,

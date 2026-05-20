@@ -6,6 +6,43 @@
 import { describe, it, expect } from 'vitest';
 import { compileNaturalLanguageRule } from './rule-compiler';
 
+const VALID_RULE_MARKDOWN = `---
+id: test-rule
+name: Test Rule
+group: prompt-quality
+severity: medium
+scope: requests
+version: 1
+tags: [custom]
+thresholds:
+  maxRatio: 0.3
+  minSample: 5
+---
+
+# Description
+Detect test input.
+
+# Filter
+messageLength > 0
+
+# Trigger
+ratio > {{thresholds.maxRatio}} AND count > {{thresholds.minSample}}
+
+# When Triggered
+{{count}} of {{total}} items match.
+
+# How to Improve
+Write better prompts.
+
+# Examples
+"{{messageText | truncate:80}}"
+
+# Test Cases
+- input: { "messageLength": 10 }
+  expect: flagged
+- input: { "messageLength": 0 }
+  expect: clean`;
+
 describe('compileNaturalLanguageRule — heuristic fallback', () => {
   it('generates valid markdown with frontmatter for a basic prompt', async () => {
     const result = await compileNaturalLanguageRule('Detect short lazy prompts');
@@ -119,9 +156,34 @@ describe('compileNaturalLanguageRule — heuristic fallback', () => {
     expect(result.rule!.id).toBe('detect-short-prompts');
   });
 
-  it('adds LLM unavailable note', async () => {
+  it('keeps notes empty when no provider is configured', async () => {
     const result = await compileNaturalLanguageRule('Test rule');
-    // Since vscode is not available in tests, it should have a note about LLM unavailability
-    expect(result.notes.length).toBeGreaterThanOrEqual(0);
+    expect(result.notes).toEqual([]);
+  });
+
+  it('uses injected compiler result when it returns valid markdown', async () => {
+    const result = await compileNaturalLanguageRule(
+      'Test rule',
+      undefined,
+      async () => VALID_RULE_MARKDOWN,
+    );
+
+    expect(result.usedLlm).toBe(true);
+    expect(result.rule?.id).toBe('test-rule');
+    expect(result.markdown).toContain('name: Test Rule');
+  });
+
+  it('falls back with note when injected compiler throws', async () => {
+    const result = await compileNaturalLanguageRule(
+      'Detect short lazy prompts',
+      undefined,
+      async () => {
+        throw new Error('provider down');
+      },
+    );
+
+    expect(result.usedLlm).toBe(false);
+    expect(result.notes).toEqual(['LLM unavailable: provider down']);
+    expect(result.rule?.id).toBe('detect-short-lazy-prompts');
   });
 });

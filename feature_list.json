@@ -31,9 +31,9 @@
       "name": "Define core public API",
       "description": "Create stable parser/analyzer API surface for local server and VS Code adapter.",
       "dependencies": ["M1-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests cover API against fixtures.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added `src/core/public-api.ts` facade for parser/analyzer/rules, moved VS Code LM access to `src/webview/vscode-rule-compiler.ts`, and injected that adapter into `src/core/rule-compiler.ts`. Verified with `npx vitest run src/core/rule-compiler.test.ts src/core/public-api.test.ts src/webview/panel-rpc.test.ts`, `npm run typecheck`, and `rg -n \"import \\* as vscode|require\\('vscode'\\)|LanguageModelChatMessage|vscode\\.lm\" src/core` (no matches)."
     },
     {
       "id": "M1-03",
@@ -41,7 +41,7 @@
       "name": "Prove core has no VS Code imports",
       "description": "Add a check or test that fails if core modules import vscode.",
       "dependencies": ["M1-02"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit test or script fails on forbidden imports.",
       "evidence": ""
     },

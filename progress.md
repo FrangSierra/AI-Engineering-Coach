@@ -13,6 +13,10 @@
 - Completed `M1-01`: added `docs/porting-vscode-coupling.md` mapping VS Code manifest/runtime/webview/theme dependencies and classifying them as core leak, UI bridge, storage, auth, LLM, or command shell.
 - Verification passed: coupling map coverage checked against `rg -n "import \* as vscode|require\('vscode'\)|acquireVsCodeApi|--vscode-" src package.json`; `feature_list.json` parses after status updates.
 - Next task: `M1-02` define a stable core public API, starting with extracting `src/core/rule-compiler.ts` behind a provider boundary.
+- Current task: `M1-02` define a stable core public API for parser/analyzer/rule access.
+- Completed `M1-02`: added `src/core/public-api.ts` facade, moved VS Code LM rule compilation into `src/webview/vscode-rule-compiler.ts`, and injected that adapter into `src/core/rule-compiler.ts` so `src/core` stays runtime-neutral.
+- Verification passed: `npx vitest run src/core/rule-compiler.test.ts src/core/public-api.test.ts src/webview/panel-rpc.test.ts`; `npm run typecheck`; `rg -n "import \* as vscode|require\('vscode'\)|LanguageModelChatMessage|vscode\.lm" src/core` returned no matches.
+- Next task: `M1-03` add an automated check/test that fails if any `src/core` module imports `vscode`.
 
 ## Working Notes
 
