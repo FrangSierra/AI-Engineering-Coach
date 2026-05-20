@@ -5,7 +5,7 @@
 
 /* Runtime-neutral webview client abstraction. */
 
-export interface AppClientMessage extends Record<string, unknown> {}
+export type AppClientMessage = Record<string, unknown>;
 
 export interface AppClient {
   request<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
@@ -134,12 +134,14 @@ export function createVsCodeAppClient(api: VsCodeApi): AppClient {
 
 export interface BrowserAppClientOptions {
   rpcPath?: string;
+  reloadPath?: string;
   storageKey?: string;
   fetchFn?: typeof fetch;
 }
 
 export function createBrowserAppClient(options: BrowserAppClientOptions = {}): AppClient {
   const rpcPath = options.rpcPath ?? '/api/rpc';
+  const reloadPath = options.reloadPath ?? '/api/reload';
   const storageKey = options.storageKey ?? 'ai-engineer-coach:view-state';
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   let memoryState: unknown = null;
@@ -187,7 +189,12 @@ export function createBrowserAppClient(options: BrowserAppClientOptions = {}): A
       }
 
       const readyTimer = window.setTimeout(() => {
-        listener({ type: 'dataReady', currentWorkspace: '' });
+        void (async () => {
+          if (typeof fetchFn === 'function') {
+            await fetchFn(reloadPath, { method: 'POST' }).catch(() => null);
+          }
+          listener({ type: 'dataReady', currentWorkspace: '' });
+        })();
       }, 0);
       return () => window.clearTimeout(readyTimer);
     },

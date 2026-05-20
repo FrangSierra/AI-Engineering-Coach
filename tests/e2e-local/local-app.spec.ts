@@ -2,9 +2,90 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createLocalApp } from '../../src/local-app/server';
+import { createCorePublicApi, type CorePublicApi } from '../../src/core/public-api';
+import type { Session, SessionRequest } from '../../src/core/types';
 
-test('localhost app serves reused dashboard shell', async ({ page }) => {
-  const app = createLocalApp();
+function makeRequest(overrides: Partial<SessionRequest> = {}): SessionRequest {
+  return {
+    requestId: 'req-1',
+    timestamp: Date.UTC(2026, 0, 2, 10),
+    messageText: 'Implement dashboard API',
+    responseText: 'Done',
+    isCanceled: false,
+    agentName: 'Codex',
+    agentMode: 'agent',
+    modelId: 'gpt-5',
+    toolsUsed: [],
+    editedFiles: [],
+    referencedFiles: [],
+    slashCommand: '',
+    variableKinds: {},
+    customInstructions: [],
+    skillsUsed: [],
+    firstProgress: 100,
+    totalElapsed: 500,
+    messageLength: 24,
+    responseLength: 4,
+    userCode: [],
+    aiCode: [{ language: 'typescript', loc: 12 }],
+    toolConfirmations: [],
+    promptTokens: null,
+    completionTokens: null,
+    cacheReadTokens: null,
+    cacheWriteTokens: null,
+    compaction: null,
+    todoSnapshot: null,
+    workType: 'feature',
+    ...overrides,
+  };
+}
+
+function makeSession(overrides: Partial<Session> = {}): Session {
+  const requests = overrides.requests ?? [makeRequest()];
+  return {
+    sessionId: 'sess-1',
+    workspaceId: 'ws-1',
+    workspaceName: 'coach-fixture',
+    location: 'local',
+    harness: 'Codex',
+    creationDate: Date.UTC(2026, 0, 2, 9),
+    lastMessageDate: Date.UTC(2026, 0, 3, 11),
+    requestCount: requests.length,
+    requests,
+    ...overrides,
+  };
+}
+
+function makeFixtureCore(): CorePublicApi {
+  const core = createCorePublicApi();
+  return {
+    ...core,
+    parser: {
+      ...core.parser,
+      clearCache: () => {},
+      findLogsDirs: () => ['/fixture/logs'],
+      parseAllLogsAsyncDetailed: async () => ({
+        result: {
+          sessions: [
+            makeSession({
+              requests: [
+                makeRequest(),
+                makeRequest({ requestId: 'req-2', timestamp: Date.UTC(2026, 0, 3, 11) }),
+              ],
+            }),
+          ],
+          editLocIndex: new Map(),
+          workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: '/fixture/workspace' }]]),
+          sessionSourceIndex: new Map(),
+        },
+        dirMetas: {},
+      }),
+    },
+  };
+}
+
+test('localhost app serves reused primary pages from local data', async ({ page }) => {
+  const app = createLocalApp({ core: makeFixtureCore() });
   await page.route('http://localhost/', async (route) => {
     const response = await app.routeLocalRequest('GET', '/');
     await route.fulfill({
@@ -27,6 +108,14 @@ test('localhost app serves reused dashboard shell', async ({ page }) => {
       body,
     });
   });
+  await page.route('http://localhost/api/reload', async (route) => {
+    const response = await app.routeLocalRequest('POST', '/api/reload');
+    await route.fulfill({
+      status: response.statusCode,
+      contentType: response.contentType,
+      body: response.body,
+    });
+  });
   await page.route('http://localhost/api/rpc', async (route) => {
     const postData = route.request().postData() ?? '';
     const response = await app.routeLocalRequest('POST', '/api/rpc', postData);
@@ -41,9 +130,21 @@ test('localhost app serves reused dashboard shell', async ({ page }) => {
 
   await expect(page.locator('#sidebar')).toBeVisible();
   await expect(page.locator('[data-page="dashboard"]')).toBeVisible();
-  await page.waitForFunction(() => {
-    const content = document.getElementById('content');
-    return content && content.textContent && content.textContent.length > 20;
-  });
   await expect(page.locator('#content')).toContainText('Requests');
+
+  await page.locator('[data-page="timeline"]').click();
+  await expect(page.locator('#content')).toContainText('Timeline');
+  await expect(page.locator('#timelineStats')).toContainText('requests');
+
+  await page.locator('[data-page="output"]').click();
+  await expect(page.locator('#content')).toContainText('Output');
+  await expect(page.locator('#content')).toContainText('AI-Generated LoC');
+
+  await page.locator('[data-page="patterns"]').click();
+  await expect(page.locator('#content')).toContainText('Activity Patterns');
+  await expect(page.locator('#heatmapGrid')).toBeVisible();
+
+  await page.locator('[data-page="data-explorer"]').click();
+  await expect(page.locator('#content')).toContainText('Data Explorer');
+  await expect(page.locator('#explorer-field-list')).toContainText('messageLength');
 });

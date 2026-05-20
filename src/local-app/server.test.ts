@@ -160,6 +160,99 @@ describe('local server', () => {
     expect(JSON.parse(harnesses.body)).toEqual({ data: ['Codex'] });
   });
 
+  it('serves primary observe and measure page RPC data from parsed local state', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const dayTimeline = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getDayTimeline',
+      params: { date: '2026-01-03', filter: {} },
+    }));
+    expect(dayTimeline.statusCode).toBe(200);
+    expect(JSON.parse(dayTimeline.body).data).toMatchObject({
+      date: '2026-01-03',
+      sessionCount: 1,
+    });
+
+    const sessions = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getSessions',
+      params: { page: 1, pageSize: 10, filter: {}, search: 'coach' },
+    }));
+    expect(sessions.statusCode).toBe(200);
+    expect(JSON.parse(sessions.body).data).toMatchObject({
+      total: 1,
+      pageSize: 10,
+    });
+
+    const detail = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getSessionDetail',
+      params: { sessionId: 'sess-1' },
+    }));
+    expect(detail.statusCode).toBe(200);
+    expect(JSON.parse(detail.body).data).toMatchObject({
+      sessionId: 'sess-1',
+      workspaceName: 'coach-fixture',
+    });
+
+    const heatmap = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getHeatmap', params: {} }));
+    expect(heatmap.statusCode).toBe(200);
+    expect(JSON.parse(heatmap.body).data.heatmap).toHaveLength(7);
+
+    const workLife = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getWorkLifeBalance', params: {} }));
+    expect(workLife.statusCode).toBe(200);
+    expect(JSON.parse(workLife.body).data).toMatchObject({
+      totalRequests: 2,
+      weekdayReqs: 1,
+    });
+
+    const calendar = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getCalendarActivity', params: {} }));
+    expect(calendar.statusCode).toBe(200);
+    expect(JSON.parse(calendar.body).data.days.length).toBeGreaterThan(0);
+
+    const projectOverview = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getProjectOverview', params: {} }));
+    expect(projectOverview.statusCode).toBe(200);
+    expect(JSON.parse(projectOverview.body).data).toHaveProperty('projects');
+  });
+
+  it('serves local data explorer schema and field distributions', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const fields = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getDataExplorerFields',
+      params: {},
+    }));
+    expect(fields.statusCode).toBe(200);
+    const fieldsData = JSON.parse(fields.body).data;
+    expect(fieldsData).toMatchObject({
+      requestCount: 2,
+      sessionCount: 1,
+    });
+    expect(fieldsData.fields.some((field: { name: string }) => field.name === 'messageLength')).toBe(true);
+
+    const detail = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getDataExplorer',
+      params: { field: 'messageLength', filter: {} },
+    }));
+    expect(detail.statusCode).toBe(200);
+    expect(JSON.parse(detail.body).data).toMatchObject({
+      field: { name: 'messageLength' },
+      count: 2,
+      stats: {
+        min: 24,
+        max: 24,
+      },
+    });
+  });
+
   it('requires reload before serving browser AppClient RPC data', async () => {
     const app = createLocalApp({ core: makeFixtureCore() });
 

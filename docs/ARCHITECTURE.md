@@ -111,9 +111,10 @@ Completed porting groundwork:
 - A guard test checks production `src/core` files for forbidden VS Code imports/API markers.
 - Local app server skeleton exists under `src/local-app/` with a health route and reused webview static host.
 - Local app server exposes `POST /api/reload`, `GET /api/dashboard`, `POST /api/rpc`, and `POST /api/cache/clear` using the core public API and in-memory parsed state.
+- Local `/api/rpc` covers the primary observe/measure pages: dashboard, timeline, output, patterns, and data explorer.
 - Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
 - Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.
-- Browser local UI loads the reused webview bundle from `dist/webview/` and uses the browser `AppClient` to target local endpoints.
+- Browser local UI loads the reused webview bundle from `dist/webview/`, asks the local app to reload parsed data on startup, then uses the browser `AppClient` to target local endpoints.
 
 Next architectural step:
-- wire primary observe/measure pages to complete local server data coverage beyond the initial dashboard shell.
+- wire local improvement pages and context-health flows without network or VS Code dependencies.

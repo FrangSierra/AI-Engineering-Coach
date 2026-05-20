@@ -1,7 +1,7 @@
 {
   "meta": {
     "project": "AI Engineering Coach Localhost Port",
-    "updated": "2026-05-20",
+    "updated": "2026-05-21",
     "policy": "Work exactly one ready task at a time. Add unit tests for non-UI code. Add Playwright coverage for changed UI behavior. Never weaken tests to move forward."
   },
   "features": [
@@ -111,9 +111,9 @@
       "name": "Wire dashboard timeline output patterns data explorer",
       "description": "Connect primary observe/measure pages to local server data.",
       "dependencies": ["M3-02"],
-      "status": "blocked",
+      "status": "done",
       "verification": "Playwright smoke covers each wired page.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added local `/api/rpc` coverage for dashboard/timeline/output/patterns/data explorer methods, made the browser AppClient call local reload before dataReady, and expanded fixture-backed API and Playwright local smoke coverage for primary pages. Verified with `npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`, and `npx playwright test --config=playwright.local-app.config.ts`. Extra `npm run check` still fails on pre-existing lint error in `src/core/public-api.test.ts:136`."
     },
     {
       "id": "M5-01",
@@ -121,7 +121,7 @@
       "name": "Wire local rules and context health",
       "description": "Run anti-patterns, rule editor, playground, trust gate, and static context health without network.",
       "dependencies": ["M4-01"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests for rule/trust logic plus Playwright editor/context flows.",
       "evidence": ""
     },

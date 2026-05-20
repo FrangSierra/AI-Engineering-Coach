@@ -117,12 +117,14 @@ describe('app-client', () => {
 
   it('signals dataReady automatically for the browser shell', async () => {
     vi.useFakeTimers();
+    const fetchFn = vi.fn().mockResolvedValue({ ok: true });
     const { createBrowserAppClient } = await import('./app-client');
     const listener = vi.fn();
 
-    createBrowserAppClient({ fetchFn: vi.fn() }).addMessageListener(listener);
-    vi.runOnlyPendingTimers();
+    createBrowserAppClient({ fetchFn }).addMessageListener(listener);
+    await vi.runOnlyPendingTimersAsync();
 
+    expect(fetchFn).toHaveBeenCalledWith('/api/reload', { method: 'POST' });
     expect(listener).toHaveBeenCalledWith({ type: 'dataReady', currentWorkspace: '' });
     vi.useRealTimers();
   });

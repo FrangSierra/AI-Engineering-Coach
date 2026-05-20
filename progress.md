@@ -57,6 +57,13 @@
 - Permission note: Playwright initially needed approval because sandbox blocked local server bind and Chromium launch; approving the `["npx", "playwright"]` prefix allowed the verification to run.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because local UI hosting, `/api/rpc`, and the browser `AppClient` adapter are now durable architecture.
 - Next task: `M4-01` wire dashboard, timeline, output, patterns, and data explorer pages to complete local server data coverage.
+- Current task: `M4-01` wire dashboard, timeline, output, patterns, and data explorer pages to local server data.
+- Completed `M4-01`: expanded local `/api/rpc` coverage for timeline (`getDayTimeline`, `getSessions`, `getSessionDetail`), patterns (`getHeatmap`, `getWorkLifeBalance`, `getCalendarActivity`, `getProjectOverview`), data explorer (`getDataExplorerFields`, `getDataExplorer`), and workflow optimization support used by the dashboard scan path. The browser `AppClient` now calls `POST /api/reload` before emitting local `dataReady`, so the reused shell has parsed local state before rendering pages.
+- Added fixture-backed API coverage in `src/local-app/server.test.ts` and expanded `tests/e2e-local/local-app.spec.ts` to smoke dashboard, timeline, output, patterns, and data explorer against local fixture data.
+- Verification passed: `npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`; `npx playwright test --config=playwright.local-app.config.ts`.
+- Additional check: `npm run check` was attempted after task verification and still fails on a pre-existing lint error in `src/core/public-api.test.ts:136` (`@typescript-eslint/unbound-method`), outside this task's changed files.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because local RPC coverage and browser startup reload behavior are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update needed because scope and local-only read/write privacy rules did not change.
+- Next task: `M5-01` wire local rules and context health without network or VS Code dependencies.
 
 ## Working Notes
 

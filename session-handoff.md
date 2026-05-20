@@ -2,21 +2,23 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, and localhost reused UI shell are complete for the offline-first port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, and primary observe/measure page local data wiring are complete for the offline-first port.
 
 ## Current Task
 
-`M3-02` Serve reused UI from localhost is done.
+`M4-01` Wire dashboard timeline output patterns data explorer is done.
 
 ## Next Exact Step
 
-Begin `M4-01`: wire dashboard, timeline, output, patterns, and data explorer pages to complete local server data coverage.
+Begin `M5-01`: wire local rules and context health.
 
-Start by enumerating the RPC methods used by those page modules and adding only the smallest local `/api/rpc` method coverage needed for Playwright smoke.
+Start by enumerating RPC methods used by `page-antipatterns.ts`, rule editor/playground modules, and `page-config.ts`, then add only the smallest local `/api/rpc` method coverage that can run without network calls or VS Code dependencies.
 
 ## Blockers
 
-None known.
+No task blocker for `M5-01`.
+
+Known repo-wide verification gap: `npm run check` still fails during lint on a pre-existing `@typescript-eslint/unbound-method` error in `src/core/public-api.test.ts:136`. The `M4-01` task verification passed.
 
 ## Verification State
 
@@ -30,12 +32,18 @@ node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); con
 npx playwright test --config=playwright.local-app.config.ts
 ```
 
-Permission note: `npx playwright ...` required approval outside the sandbox because local server bind and Chromium launch were blocked. The `["npx", "playwright"]` prefix is now approved.
+Attempted:
+
+```bash
+npm run check
+```
+
+Result: failed on pre-existing lint error in `src/core/public-api.test.ts:136`.
 
 ## Docs Memory Decision
 
-Updated `docs/ARCHITECTURE.md` because local UI hosting, `/api/rpc`, and the browser `AppClient` adapter are now durable architecture.
+Updated `docs/ARCHITECTURE.md` because local RPC coverage and browser startup reload behavior are now durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope and local-only privacy rules did not change.
 
 ## Scope Reminder
 
-Next task must be `M4-01`. Do not start improvement features, privacy controls, or Phase 2 online work yet.
+Next task must be `M5-01`. Do not start skill finder, learning, privacy controls, or Phase 2 online work yet.

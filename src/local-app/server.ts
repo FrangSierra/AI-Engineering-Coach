@@ -6,8 +6,10 @@
 import { createReadStream, existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join, normalize } from 'node:path';
+import type { Analyzer } from '../core/analyzer';
 import { createCorePublicApi, type AnalyzerInput, type CorePublicApi } from '../core/public-api';
-import type { DateFilter } from '../core/types';
+import { FIELD_SCHEMA } from '../core/dsl/index';
+import type { DateFilter, Session, SessionRequest } from '../core/types';
 
 export interface LocalResponse {
   statusCode: number;
@@ -150,7 +152,154 @@ function parseBody(body?: string): unknown {
   return JSON.parse(body) as unknown;
 }
 
-function rpcData(method: string, payload: Record<string, unknown>): unknown {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function validateDateFilter(value: unknown): DateFilter | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const filter: DateFilter = {};
+  if (isString(value.fromDate)) filter.fromDate = value.fromDate;
+  if (isString(value.toDate)) filter.toDate = value.toDate;
+  if (isString(value.workspaceId)) filter.workspaceId = value.workspaceId;
+  else if (isString(value.workspace)) filter.workspaceId = value.workspace;
+  if (isString(value.harness)) filter.harness = value.harness;
+  return Object.keys(filter).length > 0 ? filter : undefined;
+}
+
+function toRow(value: Session | SessionRequest): Record<string, unknown> {
+  return value as unknown as Record<string, unknown>;
+}
+
+function toDisplayText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
+
+function buildNumericHistogram(sorted: number[], buckets: number): { label: string; count: number }[] {
+  if (sorted.length === 0) return [];
+  const min = sorted[0];
+  const max = sorted[sorted.length - 1];
+  if (min === max) return [{ label: String(min), count: sorted.length }];
+
+  const step = (max - min) / buckets;
+  const bins: { label: string; count: number }[] = [];
+  for (let i = 0; i < buckets; i++) {
+    const lo = min + i * step;
+    const hi = i === buckets - 1 ? max + 1 : min + (i + 1) * step;
+    const count = sorted.filter(v => v >= lo && v < hi).length;
+    bins.push({ label: `${Math.round(lo)}-${Math.round(hi)}`, count });
+  }
+  return bins;
+}
+
+function dataExplorerFields(analyzer: Analyzer, params: unknown): unknown {
+  const filter = validateDateFilter(params);
+  const requests = analyzer.filterRequests(filter);
+  const sessions = analyzer.filterSessions(filter);
+
+  const fields = FIELD_SCHEMA.map(field => {
+    const rows = field.scope === 'session' ? sessions.map(toRow) : requests.map(toRow);
+    const values = rows.map(row => row[field.name]).filter(v => v !== null && v !== undefined && v !== '' && v !== 0);
+    const total = rows.length;
+    return {
+      ...field,
+      nonEmpty: values.length,
+      total,
+      fillRate: total > 0 ? Math.round((values.length / total) * 100) : 0,
+    };
+  });
+
+  return { fields, requestCount: requests.length, sessionCount: sessions.length };
+}
+
+function dataExplorerDetail(analyzer: Analyzer, params: unknown): unknown {
+  if (!isRecord(params) || !isString(params.field)) {
+    return { error: 'No field specified' };
+  }
+
+  const field = FIELD_SCHEMA.find(item => item.name === params.field);
+  if (!field) {
+    return { error: `Unknown field: ${params.field}` };
+  }
+
+  const filter = validateDateFilter(params.filter);
+  const requests = analyzer.filterRequests(filter);
+  const sessions = analyzer.filterSessions(filter);
+  const rows = field.scope === 'session' ? sessions.map(toRow) : requests.map(toRow);
+  const values = rows.map(row => row[field.name]).filter(v => v !== null && v !== undefined);
+
+  if (field.type === 'number' || field.type === 'number | null') {
+    const nums = values.map(v => typeof v === 'number' ? v : 0).filter(n => !Number.isNaN(n)).sort((a, b) => a - b);
+    return {
+      field,
+      count: nums.length,
+      stats: nums.length > 0 ? {
+        min: nums[0],
+        max: nums[nums.length - 1],
+        avg: Math.round(nums.reduce((sum, n) => sum + n, 0) / nums.length * 10) / 10,
+        p25: nums[Math.floor(nums.length * 0.25)],
+        p50: nums[Math.floor(nums.length * 0.50)],
+        p75: nums[Math.floor(nums.length * 0.75)],
+      } : null,
+      histogram: buildNumericHistogram(nums, 10),
+    };
+  }
+
+  if (field.type === 'boolean') {
+    const trueCount = values.filter(v => v === true).length;
+    return {
+      field,
+      count: values.length,
+      trueCount,
+      falseCount: values.length - trueCount,
+      trueRate: values.length > 0 ? Math.round((trueCount / values.length) * 1000) / 10 : 0,
+    };
+  }
+
+  if (field.type === 'string') {
+    const freqMap = new Map<string, number>();
+    for (const value of values) {
+      const text = toDisplayText(value);
+      if (!text) continue;
+      freqMap.set(text, (freqMap.get(text) || 0) + 1);
+    }
+    const topValues = [...freqMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 20)
+      .map(([value, count]) => ({ value, count, pct: Math.round((count / values.length) * 1000) / 10 }));
+    return { field, count: values.length, uniqueCount: freqMap.size, topValues };
+  }
+
+  if (field.type === 'string[]' || field.type === 'object[]') {
+    const lengths = values.map(v => Array.isArray(v) ? v.length : 0);
+    const avgLength = lengths.length > 0 ? Math.round(lengths.reduce((sum, n) => sum + n, 0) / lengths.length * 10) / 10 : 0;
+    const emptyCount = lengths.filter(length => length === 0).length;
+    return {
+      field,
+      count: values.length,
+      avgLength,
+      emptyCount,
+      emptyRate: values.length > 0 ? Math.round((emptyCount / values.length) * 1000) / 10 : 0,
+    };
+  }
+
+  return { field, count: values.length };
+}
+
+function rpcData(method: string, analyzer: Analyzer, payload: Record<string, unknown>, params: unknown): unknown {
+  const filter = validateDateFilter(params);
   switch (method) {
     case 'getStats': return payload.stats;
     case 'getDailyActivity': return payload.dailyActivity;
@@ -160,6 +309,28 @@ function rpcData(method: string, payload: Record<string, unknown>): unknown {
     case 'getCodeProduction': return payload.codeProduction;
     case 'getWorkspaces': return payload.workspaces;
     case 'getHarnesses': return payload.harnesses;
+    case 'getHeatmap': return analyzer.getHeatmap(filter);
+    case 'getWorkLifeBalance': return analyzer.getWorkLifeBalance(filter);
+    case 'getCalendarActivity': return analyzer.getCalendarActivity(filter);
+    case 'getProjectOverview': return analyzer.getProjectOverview(filter);
+    case 'getWorkflowOptimization': return analyzer.getWorkflowOptimization(filter);
+    case 'getDayTimeline': return analyzer.getDayTimeline(
+      isRecord(params) && isString(params.date) ? params.date : undefined,
+      isRecord(params) && isString(params.mode) ? params.mode : undefined,
+      isRecord(params) ? validateDateFilter(params.filter) : undefined,
+    );
+    case 'getSessions': return analyzer.getSessions(
+      isRecord(params) && isNumber(params.page) ? params.page : 1,
+      isRecord(params) && isNumber(params.pageSize) ? Math.min(params.pageSize, 100) : 20,
+      isRecord(params) ? validateDateFilter(params.filter) : undefined,
+      isRecord(params) && isString(params.search) ? params.search : undefined,
+    );
+    case 'getSessionDetail': {
+      const sessionId = isRecord(params) && isString(params.sessionId) ? params.sessionId : '';
+      return sessionId ? analyzer.getSessionDetail(sessionId) : null;
+    }
+    case 'getDataExplorerFields': return dataExplorerFields(analyzer, params);
+    case 'getDataExplorer': return dataExplorerDetail(analyzer, params);
     default: return undefined;
   }
 }
@@ -246,11 +417,10 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
       if (typeof request.method !== 'string') {
         return json(400, { error: 'invalid_rpc_method' });
       }
-      const filter = request.params && typeof request.params === 'object'
-        ? request.params as DateFilter
-        : undefined;
+      const filter = validateDateFilter(request.params);
       const payload = createDashboardPayload(parsed, core, filter);
-      const data = rpcData(request.method, payload);
+      const analyzer = core.analyzer.create(parsed);
+      const data = rpcData(request.method, analyzer, payload, request.params);
       return data === undefined
         ? json(404, { error: 'unknown_rpc_method' })
         : json(200, { data });
