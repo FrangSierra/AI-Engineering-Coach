@@ -2,15 +2,15 @@
 
 ## Current State
 
-Harness setup is complete for the localhost/offline-first port.
+Harness setup and VS Code coupling map are complete for the localhost/offline-first port.
 
 ## Current Task
 
-`H0-01` Create project harness is done.
+`M1-01` Map VS Code coupling points is done.
 
 ## Next Exact Step
 
-Begin `M1-01`: map every VS Code coupling point and classify each dependency before changing port code.
+Begin `M1-02`: define a stable core public API for parser/analyzer/rule-engine access, starting by extracting `src/core/rule-compiler.ts` behind a provider boundary so `src/core` can run without `vscode`.
 
 ## Blockers
 
@@ -21,10 +21,10 @@ None known.
 Passed:
 
 ```bash
-rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
-rtk bash -n scripts/init.sh
+rg -n "import \* as vscode|require\('vscode'\)|acquireVsCodeApi|--vscode-" src package.json
+node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
 ```
 
 ## Scope Reminder
 
-Next implementation task must be `M1-01`: map VS Code coupling points. Do not start porting code before the coupling map exists.
+Next implementation task must be `M1-02`: define the core API surface using the coupling map in `docs/porting-vscode-coupling.md`. Do not start localhost UI/server work before that API boundary exists.

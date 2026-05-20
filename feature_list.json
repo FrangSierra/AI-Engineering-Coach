@@ -21,9 +21,9 @@
       "name": "Map VS Code coupling points",
       "description": "List every VS Code import/API dependency and classify as core leak, UI bridge, storage, auth, LLM, or command shell.",
       "dependencies": ["H0-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Produce docs/porting-vscode-coupling.md with file references. No source changes required.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added docs/porting-vscode-coupling.md covering package.json and all current runtime VS Code/API/theme bridge touchpoints. Verified doc coverage against `rg -n \"import \\* as vscode|require\\('vscode'\\)|acquireVsCodeApi|--vscode-\" src package.json`."
     },
     {
       "id": "M1-02",
@@ -31,7 +31,7 @@
       "name": "Define core public API",
       "description": "Create stable parser/analyzer API surface for local server and VS Code adapter.",
       "dependencies": ["M1-01"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests cover API against fixtures.",
       "evidence": ""
     },
