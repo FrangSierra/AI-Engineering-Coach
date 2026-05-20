@@ -26,6 +26,16 @@
       "evidence": "2026-05-20: Added docs/porting-vscode-coupling.md covering package.json and all current runtime VS Code/API/theme bridge touchpoints. Verified doc coverage against `rg -n \"import \\* as vscode|require\\('vscode'\\)|acquireVsCodeApi|--vscode-\" src package.json`."
     },
     {
+      "id": "H0-02",
+      "phase": "Harness",
+      "name": "Strengthen documentation memory and commit policy",
+      "description": "Update harness rules and automation expectations so every completed step checks durable docs, records memory, and commits verified work.",
+      "dependencies": ["H0-01"],
+      "status": "done",
+      "verification": "Validate feature_list.json parses and scripts/init.sh shell syntax.",
+      "evidence": "2026-05-20: Updated AGENTS.md, docs/ARCHITECTURE.md, docs/PRODUCT.md, progress.md, session-handoff.md, and automation prompt. Verified `feature_list.json` parses and `scripts/init.sh` shell syntax passes."
+    },
+    {
       "id": "M1-02",
       "phase": "MVP Core Extraction",
       "name": "Define core public API",
@@ -41,9 +51,9 @@
       "name": "Prove core has no VS Code imports",
       "description": "Add a check or test that fails if core modules import vscode.",
       "dependencies": ["M1-02"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit test or script fails on forbidden imports.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added `src/core/no-vscode-imports.test.ts` to scan production `src/core` TypeScript files and fail on forbidden VS Code imports/API markers. Verified with `rtk proxy npx vitest run src/core/no-vscode-imports.test.ts`, `rtk npm run typecheck`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M2-01",
@@ -51,9 +61,9 @@
       "name": "Add localhost server skeleton",
       "description": "Add Node server with health endpoint and static host placeholder.",
       "dependencies": ["M1-03"],
-      "status": "blocked",
+      "status": "done",
       "verification": "Server unit/API test passes for /api/health.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added `src/local-app/server.ts` with `createLocalServer`, `GET /api/health`, and static host placeholder routes, plus `src/local-app/server.test.ts`. Verified with `rtk proxy npx vitest run src/local-app/server.test.ts`, `rtk npm run typecheck`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M2-02",
@@ -61,9 +71,9 @@
       "name": "Add reload and dashboard API",
       "description": "Expose local parse/reload and dashboard data endpoints using core API.",
       "dependencies": ["M2-01"],
-      "status": "blocked",
+      "status": "done",
       "verification": "API tests with fixtures verify reload and dashboard payload.",
-      "evidence": ""
+      "evidence": "2026-05-20: Added stateful local app routing for `POST /api/reload` and `GET /api/dashboard` using `createCorePublicApi`, with fixture-backed API coverage for reload, cached dashboard payload, and not-loaded behavior. Verified with `rtk proxy npx vitest run src/local-app/server.test.ts`, `rtk npm run typecheck`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M2-03",
@@ -71,7 +81,7 @@
       "name": "Move local cache to app namespace",
       "description": "Use ~/.ai-engineer-coach for local app cache and settings.",
       "dependencies": ["M2-02"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests verify cache paths and clear-cache behavior.",
       "evidence": ""
     },

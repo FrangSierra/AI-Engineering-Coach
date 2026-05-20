@@ -17,6 +17,28 @@
 - Completed `M1-02`: added `src/core/public-api.ts` facade, moved VS Code LM rule compilation into `src/webview/vscode-rule-compiler.ts`, and injected that adapter into `src/core/rule-compiler.ts` so `src/core` stays runtime-neutral.
 - Verification passed: `npx vitest run src/core/rule-compiler.test.ts src/core/public-api.test.ts src/webview/panel-rpc.test.ts`; `npm run typecheck`; `rg -n "import \* as vscode|require\('vscode'\)|LanguageModelChatMessage|vscode\.lm" src/core` returned no matches.
 - Next task: `M1-03` add an automated check/test that fails if any `src/core` module imports `vscode`.
+- Current task: `M1-03` prove core has no VS Code imports.
+- Completed `M1-03`: added `src/core/no-vscode-imports.test.ts`, which scans production `src/core` TypeScript files and fails on forbidden VS Code import/API markers.
+- Verification passed: `rtk proxy npx vitest run src/core/no-vscode-imports.test.ts`; `rtk npm run typecheck`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Note: `rtk npx vitest run src/core/no-vscode-imports.test.ts` was not a valid invocation in this environment because `rtk npx` resolved through npm script lookup; reran successfully with `rtk proxy npx ...`.
+- Next task: `M2-01` add localhost server skeleton with `/api/health` and a static host placeholder.
+- Current task: `M2-01` add localhost server skeleton.
+- Completed `M2-01`: added `src/local-app/server.ts` with `createLocalServer`, `GET /api/health`, static host placeholder routes, and a focused route/API test in `src/local-app/server.test.ts`.
+- Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Note: direct socket bind in Vitest failed under this sandbox with `listen EPERM: operation not permitted 127.0.0.1`, so the final test covers the route resolver and server factory without binding a port.
+- Next task: `M2-02` add reload and dashboard API using the core public API and fixtures.
+- Current task: `H0-02` strengthen harness documentation memory and commit policy.
+- Completed `H0-02`: updated `AGENTS.md` with docs map, memory protocol, docs-update gate, and commit-after-verified-step rule; updated `docs/ARCHITECTURE.md` with documentation source-of-truth expectations and current local port state; updated `docs/PRODUCT.md` with documentation expectations; updated automation prompt to enforce docs checks and commits.
+- Verification passed: `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`; `rtk bash -n scripts/init.sh`; `rtk proxy npx vitest run src/core/no-vscode-imports.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`.
+- Docs-memory decision: durable harness behavior and current local port architecture changed, so `AGENTS.md`, `docs/ARCHITECTURE.md`, and `docs/PRODUCT.md` were updated.
+- Superseded next-step note: `M2-02` is now complete in the current tree. Next implementation task is `M2-03` after committing current verified state.
+- Current task: `M2-02` add reload and dashboard API.
+- Completed `M2-02`: extended the local app server with stateful `POST /api/reload` and `GET /api/dashboard` routes using `createCorePublicApi`, keeping parsed data in app memory for dashboard reads.
+- Added fixture-backed API tests covering reload stats, cached dashboard payload, and `409 not_loaded` before reload.
+- Durable docs updated: `docs/ARCHITECTURE.md` records the current local server API state and next cache/settings step.
+- Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Commit created: `3bf7ad7 Add local app harness and server groundwork`.
+- Next task: `M2-03` move local cache and settings paths to `~/.ai-engineer-coach/`.
 
 ## Working Notes
 

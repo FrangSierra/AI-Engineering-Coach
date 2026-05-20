@@ -52,3 +52,9 @@ Phase 2 must never upload prompts, responses, file paths, repo names, workspace 
 - Privacy state is visible in the UI.
 - VS Code extension remains an adapter, not the core runtime.
 - Cloud AI features can return later through explicit provider adapters.
+
+## Documentation Expectations
+
+The repo should be understandable to contributors who did not participate in the port.
+
+Each completed task should leave durable docs current when behavior, architecture, privacy, setup, or verification expectations change. `progress.md` records history; `docs/` records current truth.

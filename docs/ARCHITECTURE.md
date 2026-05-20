@@ -81,3 +81,29 @@ No MVP data flow may require network access.
 ## Scope Guard
 
 When porting, prefer adapter extraction over UI rewrite. Preserve existing page behavior unless the selected task requires a product change.
+
+## Documentation As Source Of Truth
+
+Progress files track what happened. Documentation explains what exists and why.
+
+Every implementation task must decide whether durable docs need updates:
+- new or changed module boundary: update this file,
+- new or changed user-facing scope: update `docs/PRODUCT.md`,
+- new or changed data movement, storage, or network behavior: update `docs/PRIVACY_MODEL.md`,
+- new or changed VS Code coupling: update `docs/porting-vscode-coupling.md`,
+- new public local API shape: update this file.
+
+When no docs update is needed, record that decision in `progress.md` for the task.
+
+## Current Local Port State
+
+Completed porting groundwork:
+- VS Code coupling has been mapped in `docs/porting-vscode-coupling.md`.
+- Core public API facade has been introduced in `src/core/public-api.ts`.
+- VS Code language-model rule compilation has been moved behind a webview adapter.
+- A guard test checks production `src/core` files for forbidden VS Code imports/API markers.
+- Local app server skeleton exists under `src/local-app/` with a health route and static host placeholder.
+- Local app server exposes `POST /api/reload` and `GET /api/dashboard` using the core public API and in-memory parsed state.
+
+Next architectural step:
+- move local app cache/settings to `~/.ai-engineer-coach`, without introducing UI client abstraction yet.
