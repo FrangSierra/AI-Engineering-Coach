@@ -72,14 +72,6 @@ const LAB_TABS: { id: string; label: string; icon: ComponentChildren; experiment
 ];
 
 const LOCALHOST_TAB_FALLBACKS: Record<string, { title: string; detail: string }> = {
-  learning: {
-    title: 'Learning tab not available on localhost yet',
-    detail: 'Localhost app still needs offline quiz, tips, resource, flow, and dependency RPC wiring before Learning can run without raw RPC failures.',
-  },
-  achievements: {
-    title: 'Achievements tab not available on localhost yet',
-    detail: 'Achievement charts still depend on localhost analytics primitives that are not exposed in this MVP step.',
-  },
   sdlc: {
     title: 'SDLC tab not available on localhost yet',
     detail: 'Localhost app does not expose SDLC tool-analysis RPC data yet.',

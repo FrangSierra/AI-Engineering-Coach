@@ -117,6 +117,12 @@
 - Verification passed: `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `npm run typecheck`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. This task only strengthened Playwright coverage and did not change durable product behavior, architecture, privacy rules, or setup expectations.
 - Next task: `M6-06` wire localhost analytics primitives for Level Up.
+- Current task: `M6-06` wire localhost analytics primitives for Level Up.
+- Completed `M6-06`: added local `/api/rpc` support for `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps`, then removed the localhost fallback placeholders for Learning and Achievements so those reused tabs render from offline local data.
+- Added focused coverage in `src/local-app/server.test.ts` for the new Level Up analytics payloads and updated `tests/e2e-local/local-app.spec.ts` to assert Learning/Achievements shell rendering while keeping SDLC/Share as explicit localhost placeholders.
+- Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and Level Up supported-tab behavior changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
+- Next task: `M6-07` add offline learning content generators.
 
 ## Working Notes
 

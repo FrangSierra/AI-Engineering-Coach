@@ -249,10 +249,13 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('.img-card-img')).toHaveCount(1);
 
   await page.locator('[data-page="level-up"]').click();
-  await expect(page.locator('.localhost-unsupported-state')).toContainText('Learning tab not available on localhost yet');
-  await expect(page.locator('.localhost-unsupported-state')).toContainText('fails closed with an explicit placeholder');
+  await expect(page.locator('.learn-page')).toBeVisible();
+  await expect(page.locator('#global-lang-picker')).toContainText('TypeScript');
+  await expect(page.locator('#quiz-container')).toContainText('Generate TypeScript coding challenges');
   await page.locator('.lab-tab[data-lab-tab="achievements"]').click();
-  await expect(page.locator('.localhost-unsupported-state')).toContainText('Achievements tab not available on localhost yet');
+  await expect(page.locator('.ach-page')).toBeVisible();
+  await expect(page.locator('.ach-hero-title')).toContainText('AI Engineer Roadmap');
+  await expect(page.locator('.ach-stat-row')).toContainText('Peak Reqs/Hr');
   await page.locator('.lab-tab[data-lab-tab="sdlc"]').click();
   await expect(page.locator('.localhost-unsupported-state')).toContainText('SDLC tab not available on localhost yet');
   await page.locator('.lab-tab[data-lab-tab="share"]').click();

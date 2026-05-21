@@ -118,7 +118,8 @@ Completed porting groundwork:
 - Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.
 - Browser local UI loads the reused webview bundle from `dist/webview/`, asks the local app to reload parsed data on startup, then uses the browser `AppClient` to target local endpoints.
 - Local `/api/rpc` now also covers Coding Moments image gallery data and lazy screenshot extraction through `getImageGallery` and `getSessionImages`, plus Anti-Patterns DSL parser coverage diagnostics through `getParserCoverage` and `getParserPreview`, so localhost can reuse those existing pages without VS Code.
-- Remaining localhost gaps are now Level Up analytics/generators and privacy controls; Level Up still fails closed with explicit unsupported placeholders instead of surfacing raw `unknown_rpc_method` errors.
+- Local `/api/rpc` now also covers the Level Up analytics primitives `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps`, so the reused Learning and Achievements tabs render in localhost mode without VS Code RPC support.
+- Remaining localhost gaps are now offline Learning generators plus the still-explicit unsupported SDLC/Share tabs, followed by privacy controls. Unsupported localhost gaps continue to fail closed with explicit placeholders instead of surfacing raw `unknown_rpc_method` errors.
 
 Next architectural step:
-- wire the remaining localhost gaps for Level Up analytics/generators and privacy controls without network or VS Code dependencies.
+- replace the remaining Learning generator gaps with deterministic local outputs, then continue privacy controls without adding network or VS Code dependencies.

@@ -289,6 +289,61 @@ describe('local server', () => {
     expect(JSON.parse(projectOverview.body).data).toHaveProperty('projects');
   });
 
+  it('serves localhost Level Up analytics primitives from parsed local state', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const flowState = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getFlowState',
+      params: {},
+    }));
+    expect(flowState.statusCode).toBe(200);
+    expect(JSON.parse(flowState.body).data).toMatchObject({
+      overallFlowScore: expect.any(Number),
+      avgFollowUpSec: expect.any(Number),
+      suggestions: expect.any(Array),
+    });
+
+    const hourly = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getHourlyDistribution',
+      params: {},
+    }));
+    expect(hourly.statusCode).toBe(200);
+    expect(JSON.parse(hourly.body).data).toMatchObject({
+      hours: expect.any(Array),
+      byType: expect.any(Object),
+    });
+
+    const consumption = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getConsumption',
+      params: {},
+    }));
+    expect(consumption.statusCode).toBe(200);
+    expect(JSON.parse(consumption.body).data).toMatchObject({
+      totalRequests: 2,
+      modelTotals: expect.objectContaining({ 'gpt-5': 2 }),
+    });
+
+    const deps = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getWorkspaceDeps',
+      params: { limit: 1 },
+    }));
+    expect(deps.statusCode).toBe(200);
+    expect(JSON.parse(deps.body).data).toMatchObject({
+      deps: [
+        expect.objectContaining({
+          workspace: 'coach-fixture',
+          dependencies: expect.any(Array),
+          devDependencies: expect.any(Array),
+        }),
+      ],
+    });
+  });
+
   it('serves Coding Moments gallery and session image RPC data from parsed local state', async () => {
     const app = createLocalApp({
       core: makeFixtureCore(),

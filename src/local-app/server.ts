@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join, normalize } from 'node:path';
 import type { Analyzer } from '../core/analyzer';
@@ -12,7 +12,7 @@ import { extractSessionImages } from '../core/parser-vscode-files';
 import { createCorePublicApi, type AnalyzerInput, type CorePublicApi } from '../core/public-api';
 import { runDetectors, runEmitters } from '../core/detector-registry';
 import { FIELD_SCHEMA, FUNCTION_CATALOG, compileFilter, validateExpression } from '../core/dsl/index';
-import { isoWeek } from '../core/helpers';
+import { fileUriToPath, isoWeek } from '../core/helpers';
 import { getAllMetrics } from '../core/metric-engine';
 import {
   createRuleFromMarkdown,
@@ -204,6 +204,10 @@ function getStringArray(value: unknown, limit = 5): string[] {
   return Array.isArray(value) ? value.filter(isString).slice(0, limit) : [];
 }
 
+function getObjectKeys(value: unknown): string[] {
+  return isRecord(value) ? Object.keys(value) : [];
+}
+
 function validateDateFilter(value: unknown): DateFilter | undefined {
   if (!isRecord(value)) {
     return undefined;
@@ -215,6 +219,71 @@ function validateDateFilter(value: unknown): DateFilter | undefined {
   else if (isString(value.workspace)) filter.workspaceId = value.workspace;
   if (isString(value.harness)) filter.harness = value.harness;
   return Object.keys(filter).length > 0 ? filter : undefined;
+}
+
+function readJsonRecord(filePath: string): Record<string, unknown> | undefined {
+  try {
+    const content = readFileSync(filePath, 'utf-8');
+    const parsed = JSON.parse(content) as unknown;
+    return isRecord(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveWorkspaceRoot(workspacePath: string): string | null {
+  const wsJson = join(workspacePath, 'workspace.json');
+  const jsonData = readJsonRecord(wsJson);
+  if (jsonData) {
+    const raw = isString(jsonData.folder) ? jsonData.folder : isString(jsonData.workspace) ? jsonData.workspace : '';
+    const decoded = fileUriToPath(raw).replace(/\/+$/, '');
+    if (decoded && existsSync(decoded)) return decoded;
+  }
+
+  const wsYaml = join(workspacePath, 'workspace.yaml');
+  try {
+    const yamlText = readFileSync(wsYaml, 'utf-8');
+    const folderMatch = yamlText.match(/folder:\s*['"]?([^'"\n]+)/);
+    if (folderMatch) {
+      const decoded = fileUriToPath(folderMatch[1]).replace(/\/+$/, '');
+      if (existsSync(decoded)) return decoded;
+    }
+  } catch {
+    // Ignore and fall through.
+  }
+
+  return existsSync(join(workspacePath, 'package.json')) ? workspacePath : null;
+}
+
+function getWorkspaceDeps(parsed: LocalParsedState, limit: number): { deps: { workspace: string; dependencies: string[]; devDependencies: string[] }[] } {
+  const wsActivity = new Map<string, number>();
+  for (const session of parsed.sessions) {
+    const existing = wsActivity.get(session.workspaceId) || 0;
+    const ts = session.lastMessageDate || session.creationDate || 0;
+    if (ts > existing) wsActivity.set(session.workspaceId, ts);
+  }
+
+  const deps: { workspace: string; dependencies: string[]; devDependencies: string[] }[] = [];
+  const roots = [...parsed.workspaces.values()]
+    .map(workspace => {
+      const rootPath = resolveWorkspaceRoot(workspace.path);
+      return rootPath ? { workspaceId: workspace.id, workspaceName: workspace.name, rootPath } : null;
+    })
+    .filter((entry): entry is { workspaceId: string; workspaceName: string; rootPath: string } => entry !== null)
+    .sort((a, b) => (wsActivity.get(b.workspaceId) || 0) - (wsActivity.get(a.workspaceId) || 0))
+    .slice(0, limit);
+
+  for (const workspace of roots) {
+    const pkg = readJsonRecord(join(workspace.rootPath, 'package.json'));
+    if (!pkg) continue;
+    deps.push({
+      workspace: workspace.workspaceName,
+      dependencies: getObjectKeys(pkg.dependencies),
+      devDependencies: getObjectKeys(pkg.devDependencies),
+    });
+  }
+
+  return { deps };
 }
 
 function toRow(value: Session | SessionRequest): Record<string, unknown> {
@@ -710,6 +779,11 @@ async function rpcData(
       return { images: extractSessionImages(source.filePath, requestId) };
     }
     case 'getWorkflowOptimization': return analyzer.getWorkflowOptimization(filter);
+    case 'getFlowState': return analyzer.getFlowState(filter);
+    case 'getHourlyDistribution': return analyzer.getHourlyDistribution(filter);
+    case 'getConsumption': return analyzer.getConsumption(filter);
+    case 'getWorkspaceDeps':
+      return getWorkspaceDeps(parsed, isRecord(params) && isNumber(params.limit) ? Math.min(params.limit, 20) : 10);
     case 'triageSkills': return triageSkillClusters(offlineSkillClusters(params));
     case 'generateSkillContent':
       return generateSkillTemplate({

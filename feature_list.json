@@ -181,9 +181,9 @@
       "name": "Wire localhost analytics primitives for Level Up",
       "description": "Expose `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps` so Learning and Achievements can load offline in localhost mode.",
       "dependencies": ["M6-02"],
-      "status": "ready",
+      "status": "done",
       "verification": "API tests plus Playwright smoke for Learning/Achievements shell loading on localhost.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added local `/api/rpc` support for `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps`, removed localhost fallback placeholders for Learning/Achievements, and expanded focused API + Playwright coverage so those tabs render from offline local data. Verified with `rtk proxy npx vitest run src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M6-07",
