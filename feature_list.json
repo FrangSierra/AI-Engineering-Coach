@@ -216,11 +216,21 @@
       "evidence": ""
     },
     {
+      "id": "M8-02",
+      "phase": "MVP Release Audit",
+      "name": "Run pre-Phase-2 product and code audit",
+      "description": "Use GPT-5.5 at high reasoning for a full repo review covering code quality, bugs, UX debt, architecture risk, privacy gaps, verification holes, keep/drop/add recommendations, and explicit Phase 2 opportunity proposals.",
+      "dependencies": ["M8-01"],
+      "status": "blocked",
+      "verification": "Audit report captures prioritized findings, improvement list, bugs, keep-vs-drop recommendations, and Phase 2 candidate ideas with follow-up tasks.",
+      "evidence": ""
+    },
+    {
       "id": "P2-01",
       "phase": "Phase 2 Online",
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
-      "dependencies": ["M8-01"],
+      "dependencies": ["M8-02"],
       "status": "blocked",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""

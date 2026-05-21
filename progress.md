@@ -96,6 +96,10 @@
 - Verification passed: `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because current localhost behavior for still-unported pages changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy rules did not change.
 - Next task: `M6-03` wire local image gallery RPC. `M6-06` is also unblocked, but `M6-03` remains the earliest `ready` task.
+- Planning update: recommended model default remains `gpt-5.4` at `high` for the remaining implementation tasks (`M6-03` through `M8-01`) because they are narrow coding and wiring steps. Reserve `GPT-5.5` at `high` for repo-wide review/audit work where broader synthesis and prioritization matter more than cost.
+- Tracker update: added `M8-02` as the last pre-Phase-2 task. It is a full product/code audit to run with `GPT-5.5` at `high`, covering bugs, improvement list, keep/drop/add calls, and Phase 2 opportunity ideas. `P2-01` now depends on `M8-02`, not directly on `M8-01`.
+- Verification passed: `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. This was a planning/tracker change only; durable product, architecture, and privacy facts were unchanged.
 
 ## Working Notes
 
