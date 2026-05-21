@@ -119,7 +119,8 @@ Completed porting groundwork:
 - Browser local UI loads the reused webview bundle from `dist/webview/`, asks the local app to reload parsed data on startup, then uses the browser `AppClient` to target local endpoints.
 - Local `/api/rpc` now also covers Coding Moments image gallery data and lazy screenshot extraction through `getImageGallery` and `getSessionImages`, plus Anti-Patterns DSL parser coverage diagnostics through `getParserCoverage` and `getParserPreview`, so localhost can reuse those existing pages without VS Code.
 - Local `/api/rpc` now also covers the Level Up analytics primitives `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps`, so the reused Learning and Achievements tabs render in localhost mode without VS Code RPC support.
-- Remaining localhost gaps are now offline Learning generators plus the still-explicit unsupported SDLC/Share tabs, followed by privacy controls. Unsupported localhost gaps continue to fail closed with explicit placeholders instead of surfacing raw `unknown_rpc_method` errors.
+- Local `/api/rpc` now also covers deterministic offline Learning generators through `generateLearningQuiz`, `generateLearningResources`, `generateCodeComparison`, and `generateDidYouKnow`, so the reused Learning tab stays interactive on localhost without VS Code or cloud-backed LLM calls.
+- Remaining explicit localhost gaps are now the unsupported SDLC/Share tabs plus upcoming privacy controls. Unsupported localhost gaps continue to fail closed with explicit placeholders instead of surfacing raw `unknown_rpc_method` errors.
 
 Next architectural step:
-- replace the remaining Learning generator gaps with deterministic local outputs, then continue privacy controls without adding network or VS Code dependencies.
+- persist local Learning/Achievement XP and streak state for `M7-01`, then continue privacy controls without adding network or VS Code dependencies.

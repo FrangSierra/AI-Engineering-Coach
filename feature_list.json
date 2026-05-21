@@ -191,9 +191,9 @@
       "name": "Add offline learning content generators",
       "description": "Replace VS Code/cloud-backed learning generators with deterministic local quiz, resource, code-review, and did-you-know outputs or explicit offline-safe fallbacks.",
       "dependencies": ["M6-06"],
-      "status": "blocked",
+      "status": "done",
       "verification": "Unit tests for local generator outputs plus Playwright Learning tab interactions on localhost.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added `src/local-app/learning-content.ts` for deterministic offline quiz/resource/code-review/did-you-know generation, wired local `/api/rpc` `generateLearningQuiz`, `generateLearningResources`, `generateCodeComparison`, and `generateDidYouKnow`, and expanded localhost smoke coverage to exercise Learning interactions end-to-end. Verified with `rtk proxy npx vitest run src/local-app/learning-content.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M7-01",
@@ -201,7 +201,7 @@
       "name": "Wire local learning and achievements",
       "description": "Persist XP, streaks, achievements, and template quizzes locally.",
       "dependencies": ["M4-01", "M6-07"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests for scoring plus Playwright achievements page.",
       "evidence": ""
     },
@@ -211,7 +211,7 @@
       "name": "Add privacy inventory and controls",
       "description": "Show read/write locations, offline mode, clear cache, redacted export, and full-prompt persistence setting.",
       "dependencies": ["M4-01"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Playwright settings/privacy flow. Unit tests for redaction.",
       "evidence": ""
     },

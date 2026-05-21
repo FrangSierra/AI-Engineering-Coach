@@ -29,6 +29,12 @@ import { checkPipelineTrigger, executePipeline, parsePipeline, resolveInheritanc
 import { approve as approveTrust, getDefaultTrustStore, getPending } from '../core/rule-trust';
 import type { ContextReviewFinding, ContextReviewResult, WorkspaceConfigHealth } from '../core/types';
 import type { DateFilter, Session, SessionRequest } from '../core/types';
+import {
+  generateOfflineCodeComparison,
+  generateOfflineDidYouKnow,
+  generateOfflineLearningQuiz,
+  generateOfflineLearningResources,
+} from './learning-content';
 import { generateSkillTemplate, triageSkillClusters, type OfflineSkillCluster } from './skill-finder-lite';
 
 export interface LocalResponse {
@@ -784,6 +790,36 @@ async function rpcData(
     case 'getConsumption': return analyzer.getConsumption(filter);
     case 'getWorkspaceDeps':
       return getWorkspaceDeps(parsed, isRecord(params) && isNumber(params.limit) ? Math.min(params.limit, 20) : 10);
+    case 'generateLearningQuiz':
+      return { questions: generateOfflineLearningQuiz({
+        languages: isRecord(params) ? getStringArray(params.languages, 10) : [],
+        topics: isRecord(params) ? getStringArray(params.topics, 10) : [],
+        focusSkills: isRecord(params) ? getStringArray(params.focusSkills, 10) : [],
+        difficulty: isRecord(params) && isString(params.difficulty) ? params.difficulty : 'medium',
+        packageDeps: isRecord(params) ? getStringArray(params.packageDeps, 30) : [],
+      }) };
+    case 'generateLearningResources':
+      return { resources: generateOfflineLearningResources({
+        languages: isRecord(params) ? getStringArray(params.languages, 10) : [],
+        gaps: isRecord(params) ? getStringArray(params.gaps, 10) : [],
+        focusConcepts: isRecord(params) ? getStringArray(params.focusConcepts, 10) : [],
+        packageDeps: isRecord(params) ? getStringArray(params.packageDeps, 30) : [],
+        workspaces: isRecord(params) ? getStringArray(params.workspaces, 10) : [],
+      }) };
+    case 'generateCodeComparison':
+      return { rounds: generateOfflineCodeComparison({
+        languages: isRecord(params) ? getStringArray(params.languages, 10) : [],
+        packageDeps: isRecord(params) ? getStringArray(params.packageDeps, 30) : [],
+        difficulty: isRecord(params) && isString(params.difficulty) ? params.difficulty : 'medium',
+        seenTopics: isRecord(params) ? getStringArray(params.seenTopics, 20) : [],
+      }) };
+    case 'generateDidYouKnow':
+      return { facts: generateOfflineDidYouKnow({
+        languages: isRecord(params) ? getStringArray(params.languages, 10) : [],
+        packageDeps: isRecord(params) ? getStringArray(params.packageDeps, 30) : [],
+        workspaces: isRecord(params) ? getStringArray(params.workspaces, 10) : [],
+        seenFacts: isRecord(params) ? getStringArray(params.seenFacts, 30) : [],
+      }) };
     case 'triageSkills': return triageSkillClusters(offlineSkillClusters(params));
     case 'generateSkillContent':
       return generateSkillTemplate({

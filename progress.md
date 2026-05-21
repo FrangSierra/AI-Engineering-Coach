@@ -123,6 +123,12 @@
 - Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and Level Up supported-tab behavior changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
 - Next task: `M6-07` add offline learning content generators.
+- Current task: `M6-07` add offline learning content generators.
+- Completed `M6-07`: added `src/local-app/learning-content.ts` for deterministic offline quiz/resource/code-review/did-you-know generation, wired local `/api/rpc` `generateLearningQuiz`, `generateLearningResources`, `generateCodeComparison`, and `generateDidYouKnow`, and kept the reused Learning page interactive on localhost without VS Code or cloud calls.
+- Added focused coverage in `src/local-app/learning-content.test.ts`, `src/local-app/server.test.ts`, and `tests/e2e-local/local-app.spec.ts` for generator determinism, RPC payloads, and end-to-end Learning interactions.
+- Verification passed: `rtk proxy npx vitest run src/local-app/learning-content.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported offline Learning behavior changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
+- Tracker decision: set `M7-01` and `M8-01` to `ready` now that `M6-07` is complete. Next task: `M7-01` by task order.
 
 ## Working Notes
 

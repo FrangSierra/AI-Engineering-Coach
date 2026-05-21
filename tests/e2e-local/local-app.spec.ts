@@ -252,6 +252,18 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('.learn-page')).toBeVisible();
   await expect(page.locator('#global-lang-picker')).toContainText('TypeScript');
   await expect(page.locator('#quiz-container')).toContainText('Generate TypeScript coding challenges');
+  await page.locator('#resources-generate-btn').click();
+  await expect(page.locator('.learn-resource-link').first()).toBeVisible();
+  await page.locator('#dyk-generate-btn').click();
+  await expect(page.locator('.learn-dyk-item').first()).toBeVisible();
+  await page.locator('#quiz-generate-btn').click();
+  await expect(page.locator('.learn-quiz-card')).toBeVisible();
+  await page.locator('.learn-quiz-choice').first().click();
+  await expect(page.locator('#quiz-feedback')).toContainText(/Correct|Wrong/);
+  await page.locator('#cr-generate-btn').click();
+  await expect(page.locator('.learn-cr-round')).toBeVisible();
+  await page.locator('.learn-cr-snippet').first().click();
+  await expect(page.locator('#cr-feedback')).toContainText(/Correct|Not quite/);
   await page.locator('.lab-tab[data-lab-tab="achievements"]').click();
   await expect(page.locator('.ach-page')).toBeVisible();
   await expect(page.locator('.ach-hero-title')).toContainText('AI Engineer Roadmap');

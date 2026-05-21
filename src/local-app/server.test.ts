@@ -344,6 +344,94 @@ describe('local server', () => {
     });
   });
 
+  it('serves offline learning generator RPC data from parsed local state', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const quiz = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'generateLearningQuiz',
+      params: {
+        languages: ['TypeScript'],
+        topics: ['Testing & QA'],
+        difficulty: 'medium',
+        packageDeps: ['vitest', 'playwright'],
+      },
+    }));
+    expect(quiz.statusCode).toBe(200);
+    expect(JSON.parse(quiz.body).data).toMatchObject({
+      questions: expect.arrayContaining([
+        expect.objectContaining({
+          topic: expect.any(String),
+          difficulty: 'medium',
+          choices: expect.any(Array),
+        }),
+      ]),
+    });
+
+    const resources = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'generateLearningResources',
+      params: {
+        languages: ['TypeScript'],
+        gaps: ['Async & Concurrency (TypeScript)'],
+        focusConcepts: ['Testing & QA'],
+        packageDeps: ['playwright', 'vitest'],
+        workspaces: ['coach-fixture'],
+      },
+    }));
+    expect(resources.statusCode).toBe(200);
+    expect(JSON.parse(resources.body).data).toMatchObject({
+      resources: expect.arrayContaining([
+        expect.objectContaining({
+          title: expect.any(String),
+          url: expect.stringMatching(/^https:\/\//),
+          reason: expect.any(String),
+        }),
+      ]),
+    });
+
+    const codeReview = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'generateCodeComparison',
+      params: {
+        languages: ['TypeScript'],
+        difficulty: 'hard',
+        seenTopics: ['Build user search link'],
+      },
+    }));
+    expect(codeReview.statusCode).toBe(200);
+    expect(JSON.parse(codeReview.body).data).toMatchObject({
+      rounds: expect.arrayContaining([
+        expect.objectContaining({
+          title: expect.any(String),
+          betterSnippet: expect.stringMatching(/^(A|B)$/),
+          language: 'TypeScript',
+        }),
+      ]),
+    });
+
+    const didYouKnow = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'generateDidYouKnow',
+      params: {
+        languages: ['TypeScript'],
+        packageDeps: ['vitest', 'preact'],
+        workspaces: ['coach-fixture'],
+      },
+    }));
+    expect(didYouKnow.statusCode).toBe(200);
+    expect(JSON.parse(didYouKnow.body).data).toMatchObject({
+      facts: expect.arrayContaining([
+        expect.objectContaining({
+          fact: expect.any(String),
+          project: expect.any(String),
+          category: expect.any(String),
+        }),
+      ]),
+    });
+  });
+
   it('serves Coding Moments gallery and session image RPC data from parsed local state', async () => {
     const app = createLocalApp({
       core: makeFixtureCore(),
