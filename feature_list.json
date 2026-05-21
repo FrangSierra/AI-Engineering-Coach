@@ -241,9 +241,9 @@
       "name": "Harden redacted export identifiers",
       "description": "Alias session, request, and workspace identifiers in redacted exports so raw local log handles cannot carry into future upload previews.",
       "dependencies": ["M8-03"],
-      "status": "ready",
+      "status": "done",
       "verification": "Privacy export tests assert raw session IDs, request IDs, workspace identifiers, paths, names, prompts, responses, timestamps, code snippets, TODO snapshots, and custom instructions are absent.",
-      "evidence": ""
+      "evidence": "2026-05-21: Redacted exports now replace raw session IDs, request IDs, and workspace identifiers with stable per-export aliases while still removing prompts, responses, paths, workspace names, exact timestamps, code snippets, TODO snapshots, custom instructions, and tool confirmations. Verified with `npx vitest run src/local-app/privacy.test.ts src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, and JSON validation."
     },
     {
       "id": "P2-01",
@@ -251,7 +251,7 @@
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
       "dependencies": ["M8-04"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""
     },

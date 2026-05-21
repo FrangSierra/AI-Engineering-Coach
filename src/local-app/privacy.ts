@@ -62,8 +62,9 @@ export interface RedactedSession {
 
 export type RedactedRequest = Omit<
   SessionRequest,
-  'timestamp' | 'messageText' | 'responseText' | 'editedFiles' | 'referencedFiles' | 'customInstructions' | 'toolConfirmations' | 'todoSnapshot' | 'userCode' | 'aiCode'
+  'requestId' | 'timestamp' | 'messageText' | 'responseText' | 'editedFiles' | 'referencedFiles' | 'customInstructions' | 'toolConfirmations' | 'todoSnapshot' | 'userCode' | 'aiCode'
 > & {
+  requestId: string;
   timestamp: null;
   messageText: '[redacted]';
   responseText: '[redacted]';
@@ -158,9 +159,9 @@ export function createPrivacyInventory(options: {
   };
 }
 
-function redactRequest(request: SessionRequest): RedactedRequest {
+function redactRequest(request: SessionRequest, aliasRequestId: string): RedactedRequest {
   return {
-    requestId: request.requestId,
+    requestId: aliasRequestId,
     timestamp: null,
     messageText: '[redacted]',
     responseText: '[redacted]',
@@ -200,27 +201,41 @@ export function createRedactedExport(options: {
   exportedAt?: string;
 }): RedactedExport {
   const harnesses = [...new Set(options.sessions.map(session => session.harness))].sort();
-  const workspaces = new Set(options.sessions.map(session => session.workspaceId));
+  const workspaceAliases = new Map<string, string>();
+  const sessionAliases = new Map<string, string>();
+  const requestAliases = new Map<string, string>();
+  const aliasFor = (aliases: Map<string, string>, raw: string, prefix: string): string => {
+    const key = raw || `${prefix}-empty-${aliases.size + 1}`;
+    const existing = aliases.get(key);
+    if (existing) return existing;
+    const alias = `${prefix}-${aliases.size + 1}`;
+    aliases.set(key, alias);
+    return alias;
+  };
+  const workspaceKey = (session: Session): string => session.workspaceId || session.workspaceName || session.location;
+  for (const session of options.sessions) {
+    aliasFor(workspaceAliases, workspaceKey(session), 'workspace');
+  }
   return {
     exportedAt: options.exportedAt ?? new Date().toISOString(),
     offlineMode: true,
     totals: {
       sessions: options.sessions.length,
       requests: options.sessions.reduce((sum, session) => sum + session.requests.length, 0),
-      workspaces: workspaces.size,
+      workspaces: workspaceAliases.size,
       harnesses,
     },
     settings: options.settings ?? defaultPrivacySettings(),
-    sessions: options.sessions.map((session, index) => ({
-      sessionId: session.sessionId,
-      workspaceId: `workspace-${index + 1}`,
+    sessions: options.sessions.map(session => ({
+      sessionId: aliasFor(sessionAliases, session.sessionId, 'session'),
+      workspaceId: aliasFor(workspaceAliases, workspaceKey(session), 'workspace'),
       workspaceName: '[redacted]',
       location: '[redacted]',
       harness: session.harness,
       creationDate: null,
       lastMessageDate: null,
       requestCount: session.requestCount,
-      requests: session.requests.map(redactRequest),
+      requests: session.requests.map(request => redactRequest(request, aliasFor(requestAliases, request.requestId, 'request'))),
     })),
   };
 }

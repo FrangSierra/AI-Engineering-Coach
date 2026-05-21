@@ -162,6 +162,14 @@
 - Verification note: `npm run check` remains known blocked by the pre-existing lint error in `src/core/public-api.test.ts:136`; this task used the matched verification gate above.
 - Documentation spell-check note: `npx cspell --no-must-find-files docs/ARCHITECTURE.md progress.md session-handoff.md` was attempted after state updates and failed on existing project vocabulary (`ollama`, `lmstudio`, `reprioritized`, `unported`, `Graphify`); it was not used as the task completion gate.
 - Next task: `M8-04` harden redacted export identifiers.
+- Current task: `M8-04` harden redacted export identifiers.
+- Completed `M8-04`: redacted privacy exports now replace raw `sessionId`, `requestId`, and workspace identifiers with stable per-export aliases (`session-N`, `request-N`, `workspace-N`) before any future upload preview or sync work can reuse the export shape.
+- Added regression coverage in `src/local-app/privacy.test.ts` and `src/local-app/server.test.ts` proving raw session IDs, request IDs, workspace identifiers, paths, workspace names, prompts, responses, exact timestamps, code carriers, TODO snapshots, custom instructions, and tool confirmations are absent from the local redacted export.
+- Verification passed: `npx vitest run src/local-app/privacy.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/PRIVACY_MODEL.md` because redacted export privacy behavior changed; updated `docs/ARCHITECTURE.md` because the current local privacy/export contract and next architectural step changed. No `docs/PRODUCT.md` update was needed because product scope did not change.
+- Playwright was not run because this task changed server/export privacy behavior and tests, not browser UI behavior.
+- Tracker decision: set `M8-04` to done and unblocked `P2-01` as the next ready task.
+- Next task: `P2-01` design the leaderboard payload schema before any Phase 2 server or sync implementation.
 
 ## Working Notes
 

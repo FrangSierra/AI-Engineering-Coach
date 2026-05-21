@@ -118,27 +118,44 @@ describe('privacy inventory', () => {
 });
 
 describe('redacted privacy export', () => {
-  it('removes prompts, responses, paths, workspace names, screenshots, exact timestamps, and raw code text carriers', () => {
+  it('aliases raw identifiers and removes sensitive text, paths, timestamps, and code carriers', () => {
+    const screenshotRequest = {
+      ...makeRequest({ requestId: 'req-2' }),
+      screenshots: ['data:image/png;base64,private-screenshot'],
+    } as SessionRequest;
     const exported = createRedactedExport({
-      sessions: [makeSession()],
+      sessions: [
+        makeSession(),
+        makeSession({
+          sessionId: 'sess-2',
+          requests: [screenshotRequest],
+        }),
+      ],
       settings: { fullPromptPersistence: false },
       exportedAt: '2026-05-21T12:00:00.000Z',
     });
     const json = JSON.stringify(exported);
 
     expect(exported.totals).toEqual({
-      sessions: 1,
-      requests: 1,
+      sessions: 2,
+      requests: 2,
       workspaces: 1,
       harnesses: ['Codex'],
     });
     expect(exported.sessions[0]).toMatchObject({
+      sessionId: 'session-1',
+      workspaceId: 'workspace-1',
       workspaceName: '[redacted]',
       location: '[redacted]',
       creationDate: null,
       lastMessageDate: null,
     });
+    expect(exported.sessions[1]).toMatchObject({
+      sessionId: 'session-2',
+      workspaceId: 'workspace-1',
+    });
     expect(exported.sessions[0].requests[0]).toMatchObject({
+      requestId: 'request-1',
       timestamp: null,
       messageText: '[redacted]',
       responseText: '[redacted]',
@@ -150,12 +167,19 @@ describe('redacted privacy export', () => {
       userCode: [],
       aiCode: [],
     });
+    expect(exported.sessions[1].requests[0].requestId).toBe('request-2');
+    expect(json).not.toContain('sess-1');
+    expect(json).not.toContain('sess-2');
+    expect(json).not.toContain('req-1');
+    expect(json).not.toContain('req-2');
+    expect(json).not.toContain('private-workspace-id');
     expect(json).not.toContain('private-repo');
     expect(json).not.toContain('secret-repo');
     expect(json).not.toContain('Fix bug');
     expect(json).not.toContain('Edited');
     expect(json).not.toContain('Private repo rules');
     expect(json).not.toContain('/secret');
+    expect(json).not.toContain('private-screenshot');
     expect(json).not.toContain(String(Date.UTC(2026, 0, 2, 10)));
   });
 });

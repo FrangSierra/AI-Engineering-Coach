@@ -47,7 +47,7 @@ The localhost Privacy page exposes:
 - full-prompt persistence preference stored locally in `settings.json`,
 - redacted JSON export through `GET /api/privacy/export`.
 
-Redacted exports are local downloads only. They keep aggregate counts and non-sensitive analytics metadata, and remove prompt text, response text, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions.
+Redacted exports are local downloads only. They keep aggregate counts and non-sensitive analytics metadata. They replace raw session IDs, request IDs, and workspace identifiers with per-export aliases (`session-N`, `request-N`, `workspace-N`) and remove prompt text, response text, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions.
 
 ## MVP Network Rules
 

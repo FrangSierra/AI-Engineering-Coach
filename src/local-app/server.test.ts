@@ -849,12 +849,15 @@ describe('local server', () => {
         },
       });
       expect(payload.export.sessions[0]).toMatchObject({
+        sessionId: 'session-1',
+        workspaceId: 'workspace-1',
         workspaceName: '[redacted]',
         location: '[redacted]',
         creationDate: null,
         lastMessageDate: null,
       });
       expect(payload.export.sessions[0].requests[0]).toMatchObject({
+        requestId: 'request-1',
         timestamp: null,
         messageText: '[redacted]',
         responseText: '[redacted]',
@@ -863,6 +866,9 @@ describe('local server', () => {
       });
       expect(JSON.stringify(payload.export)).not.toContain('coach-fixture');
       expect(JSON.stringify(payload.export)).not.toContain('Implement dashboard API');
+      expect(JSON.stringify(payload.export)).not.toContain('sess-1');
+      expect(JSON.stringify(payload.export)).not.toContain('req-1');
+      expect(JSON.stringify(payload.export)).not.toContain('ws-1');
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
