@@ -112,6 +112,11 @@
 - Verification passed: `npx vitest run src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported DSL diagnostics changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
 - Next task: `M6-05` expand localhost Playwright smoke coverage. `M6-06` also remains `ready`, but `M6-05` is now earliest by task order.
+- Current task: `M6-05` expand localhost Playwright smoke coverage.
+- Completed `M6-05`: tightened `tests/e2e-local/local-app.spec.ts` so localhost smoke now asserts exact sidebar page coverage, verifies `burndown` stays hidden while token reporting is disabled, and exercises Patterns calendar/projects tabs in addition to existing supported pages and Level Up fallback states.
+- Verification passed: `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `npm run typecheck`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. This task only strengthened Playwright coverage and did not change durable product behavior, architecture, privacy rules, or setup expectations.
+- Next task: `M6-06` wire localhost analytics primitives for Level Up.
 
 ## Working Notes
 

@@ -171,9 +171,9 @@
       "name": "Expand localhost Playwright smoke coverage",
       "description": "Cover remaining supported localhost pages and unsupported fallbacks in Playwright, using the approved elevated Playwright command when needed.",
       "dependencies": ["M6-04"],
-      "status": "ready",
+      "status": "done",
       "verification": "Playwright localhost smoke covers all supported MVP pages and explicit fallback states.",
-      "evidence": ""
+      "evidence": "2026-05-21: Expanded `tests/e2e-local/local-app.spec.ts` to assert exact localhost nav coverage, confirm token-reporting `burndown` stays hidden offline, cover Patterns calendar/projects tabs, and keep explicit Level Up fallback assertions. Verified with `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, `npm run typecheck`, and `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M6-06",

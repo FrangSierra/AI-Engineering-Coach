@@ -168,6 +168,25 @@ test('localhost app serves reused primary pages from local data', async ({ page 
 
   await expect(page.locator('#sidebar')).toBeVisible();
   await expect(page.locator('[data-page="dashboard"]')).toBeVisible();
+  await expect(page.locator('#sidebar [data-page="burndown"]')).toHaveCount(0);
+  const navPages = await page.locator('#sidebar li a[data-page]').evaluateAll((links) =>
+    links
+      .map((link) => link.getAttribute('data-page'))
+      .filter((pageName): pageName is string => Boolean(pageName)),
+  );
+  expect(navPages).toEqual([
+    'dashboard',
+    'timeline',
+    'image-gallery',
+    'output',
+    'patterns',
+    'anti-patterns',
+    'skills',
+    'config-health',
+    'level-up',
+    'data-explorer',
+    'rule-playground',
+  ]);
   await expect(page.locator('#content')).toContainText('Requests');
 
   await page.locator('[data-page="timeline"]').click();
@@ -181,6 +200,12 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('[data-page="patterns"]').click();
   await expect(page.locator('#content')).toContainText('Activity Patterns');
   await expect(page.locator('#heatmapGrid')).toBeVisible();
+  await page.locator('.pattern-tab[data-tab="calendar"]').click();
+  await expect(page.locator('#calendarGrid')).toBeVisible();
+  await page.locator('.pattern-tab[data-tab="projects"]').click();
+  await expect(page.locator('.project-card')).toContainText('coach-fixture');
+  await page.locator('.proj-explore-btn').first().click();
+  await expect(page.locator('.proj-explore-detail')).toContainText('Activity Summary');
 
   await page.locator('[data-page="data-explorer"]').click();
   await expect(page.locator('#content')).toContainText('Data Explorer');
@@ -225,6 +250,7 @@ test('localhost app serves reused primary pages from local data', async ({ page 
 
   await page.locator('[data-page="level-up"]').click();
   await expect(page.locator('.localhost-unsupported-state')).toContainText('Learning tab not available on localhost yet');
+  await expect(page.locator('.localhost-unsupported-state')).toContainText('fails closed with an explicit placeholder');
   await page.locator('.lab-tab[data-lab-tab="achievements"]').click();
   await expect(page.locator('.localhost-unsupported-state')).toContainText('Achievements tab not available on localhost yet');
   await page.locator('.lab-tab[data-lab-tab="sdlc"]').click();
