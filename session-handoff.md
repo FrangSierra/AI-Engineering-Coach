@@ -12,7 +12,11 @@ Harness setup, documentation memory rules, VS Code coupling map, core public API
 
 Begin `M8-02`: run the pre-Phase-2 product and code audit.
 
-Use GPT-5.5 at high reasoning as requested in the tracker. Produce an audit report covering prioritized code quality bugs, UX debt, architecture/privacy risk, verification holes, keep/drop/add recommendations, and explicit Phase 2 opportunity proposals before any Phase 2 online work starts.
+Use GPT-5.5 at high reasoning as requested in the tracker. Produce an audit report covering prioritized code quality bugs, UX debt, architecture/privacy risk, verification holes, keep/drop/add recommendations, explicit Phase 2 opportunity proposals, and score-model consistency checks before any Phase 2 online work starts.
+
+Specific audit check to include:
+1. Review whether Context Health, Anti-Patterns, dashboard identity score, and related score surfaces can disagree in ways that mislead users.
+2. Call out root-cause code paths, UX impact, and whether to unify, relabel, or recalculate those scores.
 
 ## Blockers
 

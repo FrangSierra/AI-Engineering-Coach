@@ -219,10 +219,10 @@
       "id": "M8-02",
       "phase": "MVP Release Audit",
       "name": "Run pre-Phase-2 product and code audit",
-      "description": "Use GPT-5.5 at high reasoning for a full repo review covering code quality, bugs, UX debt, architecture risk, privacy gaps, verification holes, keep/drop/add recommendations, and explicit Phase 2 opportunity proposals.",
+      "description": "Use GPT-5.5 at high reasoning for a full repo review covering code quality, bugs, UX debt, architecture risk, privacy gaps, verification holes, keep/drop/add recommendations, explicit Phase 2 opportunity proposals, and score-model consistency checks such as Context Health vs Anti-Patterns/dashboard mismatches.",
       "dependencies": ["M8-01"],
       "status": "ready",
-      "verification": "Audit report captures prioritized findings, improvement list, bugs, keep-vs-drop recommendations, and Phase 2 candidate ideas with follow-up tasks.",
+      "verification": "Audit report captures prioritized findings, improvement list, bugs, keep-vs-drop recommendations, Phase 2 candidate ideas with follow-up tasks, and explicit review of score-model consistency where different surfaces can disagree or mislead users.",
       "evidence": ""
     },
     {

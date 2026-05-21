@@ -142,6 +142,9 @@
 - Verification passed: `npx vitest run src/local-app/privacy.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost public API shape and supported Privacy page behavior changed; updated `docs/PRIVACY_MODEL.md` because privacy controls, app-owned settings, and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because the MVP privacy page was already in scope.
 - Tracker decision: set `M8-02` to `ready` now that `M8-01` is complete. Next task: `M8-02` run the pre-Phase-2 product/code audit with GPT-5.5 high reasoning before any Phase 2 online work.
+- Tracker refinement: expanded `M8-02` audit scope so the pre-Phase-2 review must explicitly check score-model consistency across surfaces, including cases where Context Health can be very low while Anti-Patterns/dashboard scores remain high or misleading.
+- Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. This was a tracker/handoff scope refinement for the future audit, not a product or architecture change.
 
 ## Working Notes
 
