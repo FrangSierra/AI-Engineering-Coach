@@ -100,6 +100,12 @@
 - Tracker update: added `M8-02` as the last pre-Phase-2 task. It is a full product/code audit to run with `GPT-5.5` at `high`, covering bugs, improvement list, keep/drop/add calls, and Phase 2 opportunity ideas. `P2-01` now depends on `M8-02`, not directly on `M8-01`.
 - Verification passed: `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. This was a planning/tracker change only; durable product, architecture, and privacy facts were unchanged.
+- Current task: `M6-03` wire local image gallery RPC.
+- Completed `M6-03`: added local `/api/rpc` support for `getImageGallery` and `getSessionImages`, removed the localhost Coding Moments placeholder, and reused the existing image gallery flow with extracted screenshot data from local session files.
+- Added shared image-session fixture coverage in `src/local-app/server.test.ts` and `tests/e2e-local/local-app.spec.ts` so localhost now proves both gallery payloads and visible screenshot cards.
+- Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported Coding Moments behavior changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
+- Next task: `M6-04` wire localhost parser coverage diagnostics. `M6-06` also remains `ready`, but `M6-04` is now earliest by task order.
 
 ## Working Notes
 

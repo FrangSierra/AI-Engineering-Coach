@@ -4,9 +4,12 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { describe, expect, it, vi } from 'vitest';
+import { join } from 'node:path';
 import { createCorePublicApi, type CorePublicApi } from '../core/public-api';
 import type { Session, SessionRequest } from '../core/types';
 import { createLocalApp, createLocalServer, routeLocalRequest } from './server';
+
+const IMAGE_SESSION_FIXTURE_PATH = join(process.cwd(), 'tests', 'fixtures', 'image-session.json');
 
 function makeRequest(overrides: Partial<SessionRequest> = {}): SessionRequest {
   return {
@@ -72,7 +75,9 @@ function makeFixtureCore(): CorePublicApi {
           sessions: [
             makeSession({
               requests: [
-                makeRequest(),
+                makeRequest({
+                  variableKinds: { image: 1 },
+                }),
                 makeRequest({
                   requestId: 'req-2',
                   timestamp: Date.UTC(2026, 0, 3, 11),
@@ -82,7 +87,13 @@ function makeFixtureCore(): CorePublicApi {
           ],
           editLocIndex: new Map(),
           workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: process.cwd() }]]),
-          sessionSourceIndex: new Map(),
+          sessionSourceIndex: new Map([['sess-1', {
+            kind: 'vscode-session-file',
+            filePath: IMAGE_SESSION_FIXTURE_PATH,
+            workspaceId: 'ws-1',
+            workspaceName: 'coach-fixture',
+            harness: 'Codex',
+          }]]),
         },
         dirMetas: {},
       }),
@@ -276,6 +287,44 @@ describe('local server', () => {
     const projectOverview = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getProjectOverview', params: {} }));
     expect(projectOverview.statusCode).toBe(200);
     expect(JSON.parse(projectOverview.body).data).toHaveProperty('projects');
+  });
+
+  it('serves Coding Moments gallery and session image RPC data from parsed local state', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const gallery = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getImageGallery',
+      params: {},
+    }));
+    expect(gallery.statusCode).toBe(200);
+    expect(JSON.parse(gallery.body).data).toMatchObject({
+      moments: [
+        expect.objectContaining({
+          id: 'req-1',
+          sessionId: 'sess-1',
+          workspace: 'coach-fixture',
+          imageCount: 1,
+        }),
+      ],
+      summary: expect.objectContaining({
+        totalImages: 1,
+        totalMoments: 1,
+      }),
+    });
+
+    const sessionImages = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getSessionImages',
+      params: { sessionId: 'sess-1', requestId: 'req-1' },
+    }));
+    expect(sessionImages.statusCode).toBe(200);
+    expect(JSON.parse(sessionImages.body).data).toEqual({
+      images: ['data:image/png;base64,iVBORw0KGgo='],
+    });
   });
 
   it('serves local data explorer schema and field distributions', async () => {

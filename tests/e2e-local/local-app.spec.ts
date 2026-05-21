@@ -5,6 +5,8 @@ import { createLocalApp } from '../../src/local-app/server';
 import { createCorePublicApi, type CorePublicApi } from '../../src/core/public-api';
 import type { Session, SessionRequest } from '../../src/core/types';
 
+const IMAGE_SESSION_FIXTURE_PATH = join(process.cwd(), 'tests', 'fixtures', 'image-session.json');
+
 function makeRequest(overrides: Partial<SessionRequest> = {}): SessionRequest {
   return {
     requestId: 'req-1',
@@ -74,6 +76,7 @@ function makeFixtureCore(): CorePublicApi {
                   requestId: 'req-1',
                   messageText: 'Package coach extension build workflow',
                   messageLength: 38,
+                  variableKinds: { image: 1 },
                 }),
                 makeRequest({
                   requestId: 'req-2',
@@ -105,7 +108,13 @@ function makeFixtureCore(): CorePublicApi {
           ],
           editLocIndex: new Map(),
           workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: process.cwd() }]]),
-          sessionSourceIndex: new Map(),
+          sessionSourceIndex: new Map([['skill-sess-1', {
+            kind: 'vscode-session-file',
+            filePath: IMAGE_SESSION_FIXTURE_PATH,
+            workspaceId: 'ws-1',
+            workspaceName: 'coach-fixture',
+            harness: 'Codex',
+          }]]),
         },
         dirMetas: {},
       }),
@@ -210,7 +219,9 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('#customResults')).toContainText('Draft downloaded as');
 
   await page.locator('[data-page="image-gallery"]').click();
-  await expect(page.locator('.localhost-unsupported-state')).toContainText('Coding Moments not available on localhost yet');
+  await expect(page.locator('#content')).toContainText('Coding Moments');
+  await expect(page.locator('.img-card')).toHaveCount(1);
+  await expect(page.locator('.img-card-img')).toHaveCount(1);
 
   await page.locator('[data-page="level-up"]').click();
   await expect(page.locator('.localhost-unsupported-state')).toContainText('Learning tab not available on localhost yet');

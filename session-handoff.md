@@ -2,23 +2,23 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, and explicit localhost unsupported placeholders for still-unported pages are complete for the offline-first port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, explicit localhost unsupported placeholders for still-unported pages, and localhost Coding Moments image gallery RPC are complete for the offline-first port.
 
 ## Current Task
 
-`M6-02` replace localhost `unknown_rpc_method` crashes with explicit unsupported states is done.
+`M6-03` wire local image gallery RPC is done.
 
 ## Next Exact Step
 
-Begin `M6-03`: wire local image gallery RPC.
+Begin `M6-04`: wire localhost parser coverage diagnostics.
 
-Start by exposing `getImageGallery` and `getSessionImages` through `src/local-app/server.ts`, then replace the temporary localhost Coding Moments placeholder with the real page flow and add API + Playwright coverage for screenshot cards/session images.
+Expose `getParserCoverage` and `getParserPreview` through `src/local-app/server.ts`, then replace the Anti-Patterns DSL parser-coverage placeholder with the real offline diagnostics flow and add API + Playwright coverage for the modal tabs.
 
 ## Blockers
 
-No implementation blocker for `M6-03`.
+No implementation blocker for `M6-04`.
 
-`M6-06` is now also `ready`, but `M6-03` stays first by task order. Later MVP blockers still remain: `M7-01` and `M8-01` are marked `blocked`, with localhost stabilization debt still ahead of them.
+`M6-06` is also `ready`, but `M6-04` is now first by task order. Later MVP blockers still remain: `M7-01` and `M8-01` are marked `blocked`, with localhost stabilization debt still ahead of them.
 
 Pre-Phase-2 gate now exists: `M8-02` runs after `M8-01` and before any Phase 2 work. It is a full repo/product audit to be run with `GPT-5.5` at `high`.
 
@@ -38,6 +38,7 @@ Known repo-wide verification gap: `npm run check` still fails during lint on a p
 Passed:
 
 ```bash
+rtk proxy npx vitest run src/local-app/server.test.ts
 rtk npm run typecheck
 rtk npm run build
 rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
@@ -54,7 +55,7 @@ Result: still fails on pre-existing lint error in `src/core/public-api.test.ts:1
 
 ## Docs Memory Decision
 
-Updated `docs/ARCHITECTURE.md` because localhost behavior for still-unported pages now explicitly fails closed with placeholders instead of raw RPC errors. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
+Updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported Coding Moments behavior changed in a durable way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
 
 ## Scope Reminder
 

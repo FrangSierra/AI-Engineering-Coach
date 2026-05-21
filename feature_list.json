@@ -151,9 +151,9 @@
       "name": "Wire local image gallery RPC",
       "description": "Expose `getImageGallery` and `getSessionImages` from the local server so Coding Moments works in localhost mode.",
       "dependencies": ["M6-02"],
-      "status": "ready",
+      "status": "done",
       "verification": "API tests plus Playwright Coding Moments smoke on localhost.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added local `/api/rpc` support for `getImageGallery` and `getSessionImages`, reused the existing Coding Moments page in localhost mode, and added fixture-backed API + Playwright coverage for screenshot cards and extracted session images. Verified with `rtk proxy npx vitest run src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, and `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`."
     },
     {
       "id": "M6-04",
@@ -161,7 +161,7 @@
       "name": "Wire localhost parser coverage diagnostics",
       "description": "Expose `getParserCoverage` and `getParserPreview` so Anti-Patterns DSL reference works offline in localhost mode.",
       "dependencies": ["M6-03"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "API tests plus Playwright coverage/preview flow on localhost.",
       "evidence": ""
     },

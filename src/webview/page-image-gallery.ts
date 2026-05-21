@@ -7,8 +7,7 @@
 
 import type { DateFilter } from '../core/types';
 import type { ImageGalleryData, ImageMoment, ImageStory } from '../core/analyzer-images';
-import { isBrowserRuntime, rpc } from './shared';
-import { renderLocalhostUnsupportedState } from './localhost-unsupported';
+import { rpc } from './shared';
 import { html, render, type ComponentChildren } from './render';
 
 
@@ -85,15 +84,6 @@ const PAGE_SIZE = 30;
 const IMAGE_PREFETCH_BATCH_SIZE = 8;
 
 export async function renderImageGallery(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
-  if (isBrowserRuntime()) {
-    renderLocalhostUnsupportedState(container, {
-      title: 'Coding Moments not available on localhost yet',
-      detail: 'Localhost app does not expose image gallery RPC data yet, so this page cannot load screenshots safely.',
-      note: 'Primary dashboard, timeline, output, patterns, rules, context health, skill finder, and data explorer stay available offline.',
-    });
-    return;
-  }
-
   renderImageGalleryLoading(container, 'Finding coding moments...', 0, 0);
   const data = await rpc<ImageGalleryData>('getImageGallery', currentFilter as Record<string, unknown>);
 

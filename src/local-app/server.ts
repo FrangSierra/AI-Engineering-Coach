@@ -7,6 +7,8 @@ import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join, normalize } from 'node:path';
 import type { Analyzer } from '../core/analyzer';
+import type { ParseResult } from '../core/parser';
+import { extractSessionImages } from '../core/parser-vscode-files';
 import { createCorePublicApi, type AnalyzerInput, type CorePublicApi } from '../core/public-api';
 import { runDetectors, runEmitters } from '../core/detector-registry';
 import { FIELD_SCHEMA, FUNCTION_CATALOG, compileFilter, validateExpression } from '../core/dsl/index';
@@ -45,6 +47,8 @@ export interface LocalApp {
   routeLocalRequest(method: string, path: string, body?: string): Promise<LocalResponse>;
   createServer(): Server;
 }
+
+type LocalParsedState = AnalyzerInput & Pick<ParseResult, 'sessionSourceIndex'>;
 
 const HEALTH_PAYLOAD = {
   status: 'ok',
@@ -674,7 +678,14 @@ function offlineSkillClusters(params: unknown): OfflineSkillCluster[] {
   }).filter(cluster => cluster.label);
 }
 
-async function rpcData(method: string, analyzer: Analyzer, payload: Record<string, unknown>, params: unknown, core: CorePublicApi): Promise<unknown> {
+async function rpcData(
+  method: string,
+  analyzer: Analyzer,
+  parsed: LocalParsedState,
+  payload: Record<string, unknown>,
+  params: unknown,
+  core: CorePublicApi,
+): Promise<unknown> {
   const filter = validateDateFilter(params);
   switch (method) {
     case 'getStats': return payload.stats;
@@ -689,6 +700,15 @@ async function rpcData(method: string, analyzer: Analyzer, payload: Record<strin
     case 'getWorkLifeBalance': return analyzer.getWorkLifeBalance(filter);
     case 'getCalendarActivity': return analyzer.getCalendarActivity(filter);
     case 'getProjectOverview': return analyzer.getProjectOverview(filter);
+    case 'getImageGallery': return analyzer.getImageGallery(filter);
+    case 'getSessionImages': {
+      const sessionId = isRecord(params) && isString(params.sessionId) ? params.sessionId : '';
+      const requestId = isRecord(params) && isString(params.requestId) ? params.requestId : '';
+      if (!sessionId || !requestId) return { images: [] };
+      const source = parsed.sessionSourceIndex.get(sessionId);
+      if (!source) return { images: [] };
+      return { images: extractSessionImages(source.filePath, requestId) };
+    }
     case 'getWorkflowOptimization': return analyzer.getWorkflowOptimization(filter);
     case 'triageSkills': return triageSkillClusters(offlineSkillClusters(params));
     case 'generateSkillContent':
@@ -826,7 +846,7 @@ function staticResponse(pathname: string): LocalResponse | null {
 export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
   const core = options.core ?? createCorePublicApi();
   const now = options.now ?? Date.now;
-  let parsed: AnalyzerInput | null = null;
+  let parsed: LocalParsedState | null = null;
   let loadedAt: string | null = null;
   ensureLocalRuleAssetsLoaded();
 
@@ -882,7 +902,7 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
       const filter = validateDateFilter(request.params);
       const payload = createDashboardPayload(parsed, core, filter);
       const analyzer = core.analyzer.create(parsed);
-      const data = await rpcData(request.method, analyzer, payload, request.params, core);
+      const data = await rpcData(request.method, analyzer, parsed, payload, request.params, core);
       return data === undefined
         ? json(404, { error: 'unknown_rpc_method' })
         : json(200, { data });
