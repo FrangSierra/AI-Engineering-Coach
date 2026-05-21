@@ -170,6 +170,13 @@
 - Playwright was not run because this task changed server/export privacy behavior and tests, not browser UI behavior.
 - Tracker decision: set `M8-04` to done and unblocked `P2-01` as the next ready task.
 - Next task: `P2-01` design the leaderboard payload schema before any Phase 2 server or sync implementation.
+- Current task: user-reported Learning repeat bug: quizzes and Slop or Not only work once, then stop.
+- Completed fix: keyed quiz/code-review round DOM so Preact does not reuse buttons carrying imperative disabled/classes into the next question or round; offline quiz generation now rotates away from seen solved/failed prompts, and Slop or Not recycles local templates after all available comparison titles have been seen.
+- Added regression coverage in `src/local-app/learning-content.test.ts` and `tests/e2e-local/local-app.spec.ts` for repeated quiz rounds and Slop or Not generation after template exhaustion.
+- Verification passed: `npx vitest run src/local-app/learning-content.test.ts src/local-app/server.test.ts src/webview/page-learning-templates.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`.
+- Verification note: first Playwright attempt failed before test code on Chromium launch with `SIGTRAP` / `kill EPERM`; direct retry passed.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because durable offline Learning generator repeat behavior changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
+- Feature tracker decision: no `feature_list.json` status changed because this was a user-reported bug fix outside the ready-task queue. Next ready task remains `P2-01`.
 
 ## Working Notes
 

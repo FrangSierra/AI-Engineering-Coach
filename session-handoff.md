@@ -2,16 +2,17 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, localhost Coding Moments image gallery RPC, localhost Anti-Patterns DSL parser coverage diagnostics, expanded localhost Playwright smoke coverage, localhost Level Up analytics primitive wiring, deterministic offline Learning generators, persisted localhost Level Up progress state, localhost Privacy inventory/controls, the pre-Phase-2 product/code audit, score model consistency, and hardened redacted export identifiers are complete for the offline-first MVP port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, localhost Coding Moments image gallery RPC, localhost Anti-Patterns DSL parser coverage diagnostics, expanded localhost Playwright smoke coverage, localhost Level Up analytics primitive wiring, deterministic offline Learning generators, repeated Learning quiz/Slop or Not play, persisted localhost Level Up progress state, localhost Privacy inventory/controls, the pre-Phase-2 product/code audit, score model consistency, and hardened redacted export identifiers are complete for the offline-first MVP port.
 
 ## Current Task
 
-`M8-04` harden redacted export identifiers is done.
+User-reported Learning repeat bug is fixed. `M8-04` harden redacted export identifiers remains done.
 
 Implemented:
-- Redacted exports alias raw `sessionId`, `requestId`, and workspace identifiers as `session-N`, `request-N`, and `workspace-N`.
-- Workspace aliases are stable within one export, so multiple sessions from the same raw workspace share one alias.
-- Existing redactions still remove prompts, responses, paths, workspace names, exact timestamps, code carriers, tool confirmations, TODO snapshots, and custom instructions.
+- Quiz and Slop or Not round DOM is keyed so next-question/next-round renders get fresh enabled buttons.
+- Offline quiz generation rotates away from seen solved/failed prompts when possible.
+- Slop or Not recycles local comparison templates after every available title has been seen.
+- Redacted exports still alias raw `sessionId`, `requestId`, and workspace identifiers as `session-N`, `request-N`, and `workspace-N`.
 
 ## Next Exact Step
 
@@ -42,11 +43,20 @@ node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); con
 
 Result: all listed checks passed.
 
-Playwright was not run because `M8-04` changed server/export privacy behavior and tests, not browser UI behavior.
+Run for the Learning repeat bug fix:
+
+```bash
+npx vitest run src/local-app/learning-content.test.ts src/local-app/server.test.ts src/webview/page-learning-templates.test.ts
+npm run typecheck
+npm run build
+npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+```
+
+Result: all listed checks passed. First Playwright attempt failed before test code on Chromium launch with `SIGTRAP` / `kill EPERM`; direct retry passed.
 
 ## Docs Memory Decision
 
-Updated `docs/PRIVACY_MODEL.md` because redacted export privacy behavior changed. Updated `docs/ARCHITECTURE.md` because the current local privacy/export contract and next architectural step changed. No `docs/PRODUCT.md` update was needed because product scope did not change.
+Updated `docs/PRIVACY_MODEL.md` because redacted export privacy behavior changed. Updated `docs/ARCHITECTURE.md` because the current local privacy/export contract, next architectural step, and offline Learning repeat behavior changed. No `docs/PRODUCT.md` update was needed because product scope did not change.
 
 ## Scope Reminder
 

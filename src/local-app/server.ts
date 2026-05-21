@@ -809,6 +809,8 @@ async function rpcData(
         focusSkills: isRecord(params) ? getStringArray(params.focusSkills, 10) : [],
         difficulty: isRecord(params) && isString(params.difficulty) ? params.difficulty : 'medium',
         packageDeps: isRecord(params) ? getStringArray(params.packageDeps, 30) : [],
+        solvedSamples: isRecord(params) ? getStringArray(params.solvedSamples, 50) : [],
+        failedSamples: isRecord(params) ? getStringArray(params.failedSamples, 50) : [],
       }) };
     case 'generateLearningResources':
       return { resources: generateOfflineLearningResources({

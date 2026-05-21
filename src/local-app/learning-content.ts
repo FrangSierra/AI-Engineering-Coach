@@ -44,6 +44,8 @@ export interface OfflineLearningQuizParams {
   focusSkills?: string[];
   difficulty?: string;
   packageDeps?: string[];
+  solvedSamples?: string[];
+  failedSamples?: string[];
 }
 
 export interface OfflineLearningResourcesParams {
@@ -766,10 +768,22 @@ export function generateOfflineLearningQuiz(params: OfflineLearningQuizParams): 
   const displayLang = displayLanguage(pickPrimaryLanguage(languages));
   const difficulty = toDifficulty(params.difficulty);
   const topics = deriveTopics(params);
-  const seed = stableHash([displayLang, difficulty, topics.join('|')].join('|'));
-  const orderedTopics = rotate(topics, seed).slice(0, 5);
+  const seenQuestions = new Set(normalizeTextList([
+    ...normalizeTextList(params.solvedSamples ?? [], 50),
+    ...normalizeTextList(params.failedSamples ?? [], 50),
+  ], 100));
+  const seed = stableHash([displayLang, difficulty, topics.join('|'), [...seenQuestions].join('|')].join('|'));
+  const orderedTopics = rotate(topics, seed);
+  const unseenTopics = orderedTopics.filter(topicId => {
+    const template = QUIZ_TEMPLATES[topicId] ?? QUIZ_TEMPLATES.syntax;
+    const question = template.question.replaceAll('TypeScript', displayLang);
+    return !seenQuestions.has(question);
+  });
+  const selectedTopics = [...unseenTopics, ...orderedTopics]
+    .filter((topicId, index, values) => values.indexOf(topicId) === index)
+    .slice(0, 5);
 
-  return orderedTopics.map(topicId => {
+  return selectedTopics.map(topicId => {
     const template = QUIZ_TEMPLATES[topicId] ?? QUIZ_TEMPLATES.syntax;
     return {
       ...template,
@@ -831,10 +845,9 @@ export function generateOfflineCodeComparison(params: OfflineCodeComparisonParam
   );
 
   const rounds: OfflineCodeComparisonRound[] = [];
-  for (const template of candidates) {
-    if (seenTopics.has(template.title)) {
-      continue;
-    }
+  const unplayed = candidates.filter(template => !seenTopics.has(template.title));
+  const selected = unplayed.length > 0 ? unplayed : candidates;
+  for (const template of selected) {
     rounds.push({
       title: template.title,
       category: template.category,

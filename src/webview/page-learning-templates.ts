@@ -42,7 +42,7 @@ export function renderCodeReviewRound(rounds: CodeComparisonRound[], index: numb
   const catColor = catColors[round.category] ?? COLORS.blue;
 
   return html`
-    <div class="learn-cr-round" data-index=${String(index)}>
+    <div class="learn-cr-round" key=${`cr-${index}-${round.title}`} data-index=${String(index)}>
       <div class="learn-cr-meta">
         <span class="learn-cr-cat" style=${`background:${catColor}20;color:${catColor}`}>${round.category}</span>
         <span class=${`learn-cr-diff learn-quiz-diff-${round.difficulty}`}>${round.difficulty}</span>
@@ -50,12 +50,12 @@ export function renderCodeReviewRound(rounds: CodeComparisonRound[], index: numb
       </div>
       <p class="learn-cr-title">${round.title}</p>
       <div class="learn-cr-pair">
-        <div class="learn-cr-snippet" data-pick="A">
+        <div class="learn-cr-snippet" key=${`cr-${index}-A`} data-pick="A">
           <div class="learn-cr-snippet-label">A</div>
           <pre><code>${round.snippetA}</code></pre>
         </div>
         <div class="learn-cr-vs">VS</div>
-        <div class="learn-cr-snippet" data-pick="B">
+        <div class="learn-cr-snippet" key=${`cr-${index}-B`} data-pick="B">
           <div class="learn-cr-snippet-label">B</div>
           <pre><code>${round.snippetB}</code></pre>
         </div>
@@ -91,7 +91,7 @@ export function renderQuiz(questions: QuizQuestion[], index: number): ComponentC
 
   const question = questions[index];
   return html`
-    <div class="learn-quiz-card" data-index=${String(index)}>
+    <div class="learn-quiz-card" key=${`quiz-${index}-${question.question}`} data-index=${String(index)}>
       <div class="learn-quiz-meta">
         <span class=${`learn-quiz-diff learn-quiz-diff-${question.difficulty}`}>${question.difficulty}</span>
         <span class="learn-quiz-topic">${question.topic}</span>
@@ -99,7 +99,7 @@ export function renderQuiz(questions: QuizQuestion[], index: number): ComponentC
       </div>
       <div class="learn-quiz-question">${question.question}</div>
       <div class="learn-quiz-choices">
-        ${question.choices.map((choice, i) => html`<button class="learn-quiz-choice" data-choice=${String(i)}>${choice}</button>`)}
+        ${question.choices.map((choice, i) => html`<button class="learn-quiz-choice" key=${`quiz-${index}-${i}`} data-choice=${String(i)}>${choice}</button>`)}
       </div>
       <div class="learn-quiz-actions">
         <button class="btn btn-secondary btn-sm learn-quiz-skip">${SVG.arrowRight} Skip</button>

@@ -29,6 +29,31 @@ describe('learning-content', () => {
     expect(result[0]?.correctIndex).toBeGreaterThanOrEqual(0);
   });
 
+  it('rotates quiz questions away from seen samples and recycles after exhaustion', () => {
+    const first = generateOfflineLearningQuiz({
+      languages: ['TypeScript'],
+      topics: ['Testing & QA'],
+      difficulty: 'medium',
+    });
+    const second = generateOfflineLearningQuiz({
+      languages: ['TypeScript'],
+      topics: ['Testing & QA'],
+      difficulty: 'medium',
+      solvedSamples: [first[0].question],
+    });
+    const recycled = generateOfflineLearningQuiz({
+      languages: ['TypeScript'],
+      topics: ['Testing & QA'],
+      difficulty: 'medium',
+      solvedSamples: first.map(question => question.question),
+    });
+
+    expect(second).toHaveLength(5);
+    expect(second[0].question).not.toBe(first[0].question);
+    expect(recycled).toHaveLength(5);
+    expect(recycled[0].question).toBeTruthy();
+  });
+
   it('selects offline resources from languages, deps, and focus topics', () => {
     const result = generateOfflineLearningResources({
       languages: ['TypeScript'],
@@ -54,6 +79,22 @@ describe('learning-content', () => {
     expect(result).toHaveLength(3);
     expect(result.some(round => round.title === 'Build user search link')).toBe(false);
     expect(result.every(round => round.language === 'Python')).toBe(true);
+  });
+
+  it('recycles code comparison rounds when every local template has been seen', () => {
+    const first = generateOfflineCodeComparison({
+      languages: ['TypeScript'],
+      difficulty: 'medium',
+    });
+    const second = generateOfflineCodeComparison({
+      languages: ['TypeScript'],
+      difficulty: 'medium',
+      seenTopics: ['Filter flagged records', 'Load JSON configs concurrently', 'Build user search link', 'Summarize API results'],
+    });
+
+    expect(first).toHaveLength(3);
+    expect(second).toHaveLength(3);
+    expect(second.every(round => round.language === 'TypeScript')).toBe(true);
   });
 
   it('filters seen facts and keeps facts tied to stack or workspace', () => {
