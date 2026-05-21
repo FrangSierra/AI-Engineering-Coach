@@ -392,6 +392,40 @@ describe('local server', () => {
     expect(metrics.statusCode).toBe(200);
     expect(JSON.parse(metrics.body).data.metrics.length).toBeGreaterThan(0);
 
+    const parserCoverage = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getParserCoverage' }));
+    expect(parserCoverage.statusCode).toBe(200);
+    expect(JSON.parse(parserCoverage.body).data).toMatchObject({
+      harnesses: ['Codex'],
+      matrix: {
+        modelId: {
+          Codex: {
+            populated: 2,
+            total: 2,
+          },
+        },
+      },
+    });
+
+    const parserPreview = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getParserPreview',
+      params: { focusField: 'variableKinds' },
+    }));
+    expect(parserPreview.statusCode).toBe(200);
+    expect(JSON.parse(parserPreview.body).data).toMatchObject({
+      samples: [
+        expect.objectContaining({
+          harness: 'Codex',
+          requestIndex: 0,
+          fields: expect.objectContaining({
+            variableKinds: expect.objectContaining({
+              populated: true,
+              value: '{image}',
+            }),
+          }),
+        }),
+      ],
+    });
+
     const evaluated = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
       method: 'evaluateExpression',
       params: { expr: 'messageLength >= 24', scope: 'requests' },

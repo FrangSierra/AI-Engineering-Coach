@@ -161,9 +161,9 @@
       "name": "Wire localhost parser coverage diagnostics",
       "description": "Expose `getParserCoverage` and `getParserPreview` so Anti-Patterns DSL reference works offline in localhost mode.",
       "dependencies": ["M6-03"],
-      "status": "ready",
+      "status": "done",
       "verification": "API tests plus Playwright coverage/preview flow on localhost.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added local `/api/rpc` support for `getParserCoverage` and `getParserPreview`, removed the localhost parser-coverage placeholder from the Anti-Patterns DSL reference, and expanded fixture-backed API + Playwright coverage for the matrix/preview flow. Verified with `npx vitest run src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M6-05",
@@ -171,7 +171,7 @@
       "name": "Expand localhost Playwright smoke coverage",
       "description": "Cover remaining supported localhost pages and unsupported fallbacks in Playwright, using the approved elevated Playwright command when needed.",
       "dependencies": ["M6-04"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Playwright localhost smoke covers all supported MVP pages and explicit fallback states.",
       "evidence": ""
     },

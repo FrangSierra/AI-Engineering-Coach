@@ -106,6 +106,12 @@
 - Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported Coding Moments behavior changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
 - Next task: `M6-04` wire localhost parser coverage diagnostics. `M6-06` also remains `ready`, but `M6-04` is now earliest by task order.
+- Current task: `M6-04` wire localhost parser coverage diagnostics.
+- Completed `M6-04`: added local `/api/rpc` support for `getParserCoverage` and `getParserPreview`, removed the localhost Anti-Patterns DSL parser-coverage placeholder, and reused the existing matrix/preview diagnostics flow in browser mode.
+- Added focused coverage in `src/local-app/server.test.ts` and `tests/e2e-local/local-app.spec.ts` for parser coverage matrix rendering, preview loading, and focused field selection.
+- Verification passed: `npx vitest run src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported DSL diagnostics changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
+- Next task: `M6-05` expand localhost Playwright smoke coverage. `M6-06` also remains `ready`, but `M6-05` is now earliest by task order.
 
 ## Working Notes
 

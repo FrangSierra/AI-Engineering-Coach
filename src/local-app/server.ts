@@ -796,6 +796,10 @@ async function rpcData(
       aggregationExpr: metric.aggregationExpr,
       source: metric.source,
     })) };
+    case 'getParserCoverage': return analyzer.getParserCoverage();
+    case 'getParserPreview': return analyzer.getParserPreview(
+      isRecord(params) && isString(params.focusField) ? params.focusField : undefined,
+    );
     case 'evaluateExpression': return evaluateDslExpression(analyzer, params);
     case 'reviewContextFiles': {
       const requestedIds = isRecord(params) && Array.isArray(params.workspaceIds)

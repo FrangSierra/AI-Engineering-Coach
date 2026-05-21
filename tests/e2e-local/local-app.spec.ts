@@ -237,5 +237,12 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('#rule-dsl-ref-btn').click();
   await expect(page.locator('#rule-dsl-ref-modal')).toBeVisible();
   await page.locator('.dsl-tab[data-tab="parser-coverage"]').click();
-  await expect(page.locator('#dsl-parser-coverage .localhost-unsupported-state')).toContainText('Parser coverage not available on localhost yet');
+  await expect(page.locator('#dsl-parser-coverage .coverage-table')).toBeVisible();
+  await expect(page.locator('#dsl-parser-coverage')).toContainText('Model ID');
+  await expect(page.locator('#dsl-parser-coverage')).toContainText('Codex');
+  await page.locator('.coverage-toggle-btn[data-view="preview"]').click();
+  await expect(page.locator('#coverage-preview-view')).toContainText('Best-populated sample per harness');
+  await page.locator('.preview-field-label[data-field="variableKinds"]').click();
+  await expect(page.locator('#coverage-preview-view')).toContainText('focused: Variable Kinds');
+  await expect(page.locator('#coverage-preview-view')).toContainText('{image}');
 });

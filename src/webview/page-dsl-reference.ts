@@ -7,8 +7,7 @@
    Rendered inside a modal in the Anti-Patterns / Rules page. */
 
 import { ParserCoverageData, ParserPreviewData } from '../core/types';
-import { isBrowserRuntime, rpc } from './shared';
-import { renderLocalhostUnsupportedState } from './localhost-unsupported';
+import { rpc } from './shared';
 import { html, render } from './render';
 
 interface DslField {
@@ -150,15 +149,6 @@ function groupFunctions(functions: Array<{ name: string; signature: string; desc
 async function loadParserCoverage(root: HTMLElement): Promise<void> {
   const pane = root.querySelector('#dsl-parser-coverage') as HTMLElement;
   if (!pane) return;
-
-  if (isBrowserRuntime()) {
-    renderLocalhostUnsupportedState(pane, {
-      title: 'Parser coverage not available on localhost yet',
-      detail: 'Fields, functions, and metrics stay available offline, but parser coverage and preview RPCs are not wired in localhost mode yet.',
-      note: 'Use VS Code adapter for parser coverage until localhost diagnostics land.',
-    });
-    return;
-  }
 
   render(html`<div class="loading-spinner"></div>`, pane);
 
