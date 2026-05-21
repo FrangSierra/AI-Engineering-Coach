@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLocalApp } from '../../src/local-app/server';
 import { createCorePublicApi, type CorePublicApi } from '../../src/core/public-api';
@@ -74,14 +76,14 @@ function makeFixtureCore(): CorePublicApi {
               requests: [
                 makeRequest({
                   requestId: 'req-1',
-                  messageText: 'Package coach extension build workflow',
+                  messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
                   variableKinds: { image: 1 },
                 }),
                 makeRequest({
                   requestId: 'req-2',
                   timestamp: Date.UTC(2026, 0, 3, 11),
-                  messageText: 'Package coach extension build workflow',
+                  messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
                 }),
               ],
@@ -94,13 +96,13 @@ function makeFixtureCore(): CorePublicApi {
                 makeRequest({
                   requestId: 'req-3',
                   timestamp: Date.UTC(2026, 0, 4, 10),
-                  messageText: 'Package coach extension build workflow',
+                  messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
                 }),
                 makeRequest({
                   requestId: 'req-4',
                   timestamp: Date.UTC(2026, 0, 4, 11),
-                  messageText: 'Package coach extension build workflow',
+                  messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
                 }),
               ],
@@ -123,48 +125,60 @@ function makeFixtureCore(): CorePublicApi {
 }
 
 test('localhost app serves reused primary pages from local data', async ({ page }) => {
-  const app = createLocalApp({ core: makeFixtureCore() });
-  await page.route('http://localhost/', async (route) => {
-    const response = await app.routeLocalRequest('GET', '/');
-    await route.fulfill({
-      status: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    });
-  });
-  await page.route('http://localhost/dist/webview/*', async (route) => {
-    const url = new URL(route.request().url());
-    const filename = url.pathname.split('/').at(-1);
-    if (!filename) {
-      await route.fulfill({ status: 404 });
-      return;
-    }
-    const body = await readFile(join(process.cwd(), 'dist', 'webview', filename));
-    await route.fulfill({
-      status: 200,
-      contentType: filename.endsWith('.css') ? 'text/css' : 'application/javascript',
-      body,
-    });
-  });
-  await page.route('http://localhost/api/reload', async (route) => {
-    const response = await app.routeLocalRequest('POST', '/api/reload');
-    await route.fulfill({
-      status: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    });
-  });
-  await page.route('http://localhost/api/rpc', async (route) => {
-    const postData = route.request().postData() ?? '';
-    const response = await app.routeLocalRequest('POST', '/api/rpc', postData);
-    await route.fulfill({
-      status: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    });
-  });
+  const tempDir = mkdtempSync(join(tmpdir(), 'coach-level-up-state-'));
+  const viewStateFile = join(tempDir, 'view-state.json');
+  const app = createLocalApp({ core: makeFixtureCore(), viewStateFile });
 
-  await page.goto('http://localhost/');
+  try {
+    await page.route('http://localhost/', async (route) => {
+      const response = await app.routeLocalRequest('GET', '/');
+      await route.fulfill({
+        status: response.statusCode,
+        contentType: response.contentType,
+        body: response.body,
+      });
+    });
+    await page.route('http://localhost/dist/webview/*', async (route) => {
+      const url = new URL(route.request().url());
+      const filename = url.pathname.split('/').at(-1);
+      if (!filename) {
+        await route.fulfill({ status: 404 });
+        return;
+      }
+      const body = await readFile(join(process.cwd(), 'dist', 'webview', filename));
+      await route.fulfill({
+        status: 200,
+        contentType: filename.endsWith('.css') ? 'text/css' : 'application/javascript',
+        body,
+      });
+    });
+    await page.route('http://localhost/api/reload', async (route) => {
+      const response = await app.routeLocalRequest('POST', '/api/reload');
+      await route.fulfill({
+        status: response.statusCode,
+        contentType: response.contentType,
+        body: response.body,
+      });
+    });
+    await page.route('http://localhost/api/rpc', async (route) => {
+      const postData = route.request().postData() ?? '';
+      const response = await app.routeLocalRequest('POST', '/api/rpc', postData);
+      await route.fulfill({
+        status: response.statusCode,
+        contentType: response.contentType,
+        body: response.body,
+      });
+    });
+    await page.route('http://localhost/api/view-state', async (route) => {
+      const response = await app.routeLocalRequest(route.request().method(), '/api/view-state', route.request().postData() ?? '');
+      await route.fulfill({
+        status: response.statusCode,
+        contentType: response.contentType,
+        body: response.body,
+      });
+    });
+
+    await page.goto('http://localhost/');
 
   await expect(page.locator('#sidebar')).toBeVisible();
   await expect(page.locator('[data-page="dashboard"]')).toBeVisible();
@@ -258,8 +272,11 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('.learn-dyk-item').first()).toBeVisible();
   await page.locator('#quiz-generate-btn').click();
   await expect(page.locator('.learn-quiz-card')).toBeVisible();
-  await page.locator('.learn-quiz-choice').first().click();
-  await expect(page.locator('#quiz-feedback')).toContainText(/Correct|Wrong/);
+  await page.locator('.learn-quiz-choice').nth(1).click();
+  await expect(page.locator('#quiz-feedback')).toContainText('Correct!');
+  await expect(page.locator('.learn-stats')).toContainText('XP');
+  await expect(page.locator('.learn-stats')).toContainText('15');
+  await expect(page.locator('.learn-stats')).toContainText('1/1');
   await page.locator('#cr-generate-btn').click();
   await expect(page.locator('.learn-cr-round')).toBeVisible();
   await page.locator('.learn-cr-snippet').first().click();
@@ -268,6 +285,25 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('.ach-page')).toBeVisible();
   await expect(page.locator('.ach-hero-title')).toContainText('AI Engineer Roadmap');
   await expect(page.locator('.ach-stat-row')).toContainText('Peak Reqs/Hr');
+  const persistedState = JSON.parse(readFileSync(viewStateFile, 'utf-8')) as {
+    learningState?: { xp?: number; solved?: number; cachedQuizzes?: unknown[] };
+    achievementState?: { unlockDates?: Record<string, number> };
+  };
+  expect(persistedState.learningState?.xp).toBe(15);
+  expect(persistedState.learningState?.solved).toBe(1);
+  expect(persistedState.learningState?.cachedQuizzes?.length).toBeGreaterThan(0);
+  expect(Object.keys(persistedState.achievementState?.unlockDates ?? {})).not.toHaveLength(0);
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload();
+  await page.locator('[data-page="level-up"]').click();
+  await expect(page.locator('#lu-badge-learning')).toHaveText('1');
+  await expect(page.locator('#lu-badge-achievements')).not.toHaveText('');
+  await expect(page.locator('.learn-quiz-card')).toBeVisible();
+  await expect(page.locator('.learn-stats')).toContainText('XP');
+  await expect(page.locator('.learn-stats')).toContainText('15');
+  await page.locator('.lab-tab[data-lab-tab="achievements"]').click();
+  await expect(page.locator('.ach-page')).toBeVisible();
+  await expect(page.locator('.ach-roadmap-date').first()).toBeVisible();
   await page.locator('.lab-tab[data-lab-tab="sdlc"]').click();
   await expect(page.locator('.localhost-unsupported-state')).toContainText('SDLC tab not available on localhost yet');
   await page.locator('.lab-tab[data-lab-tab="share"]').click();
@@ -286,4 +322,7 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('.preview-field-label[data-field="variableKinds"]').click();
   await expect(page.locator('#coverage-preview-view')).toContainText('focused: Variable Kinds');
   await expect(page.locator('#coverage-preview-view')).toContainText('{image}');
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
 });

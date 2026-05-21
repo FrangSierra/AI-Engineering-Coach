@@ -3,6 +3,8 @@
  *  Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { describe, expect, it, vi } from 'vitest';
 import { join } from 'node:path';
 import { createCorePublicApi, type CorePublicApi } from '../core/public-api';
@@ -229,6 +231,63 @@ describe('local server', () => {
     const harnesses = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getHarnesses' }));
     expect(harnesses.statusCode).toBe(200);
     expect(JSON.parse(harnesses.body)).toEqual({ data: ['Codex'] });
+  });
+
+  it('persists learning and achievement view state across local app instances', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'coach-view-state-'));
+    const viewStateFile = join(tempDir, 'view-state.json');
+
+    try {
+      const app = createLocalApp({
+        core: makeFixtureCore(),
+        viewStateFile,
+      });
+
+      const save = await app.routeLocalRequest('POST', '/api/view-state', JSON.stringify({
+        state: {
+          learningState: {
+            xp: 25,
+            solved: 2,
+            cachedQuizKey: 'q:typescript',
+            cachedQuizzes: [{ question: 'Q1' }],
+          },
+          achievementState: { unlockDates: { 'ten-k-requests': 123 } },
+          ignored: 'drop-me',
+        },
+      }));
+
+      expect(save.statusCode).toBe(200);
+      expect(JSON.parse(readFileSync(viewStateFile, 'utf-8'))).toEqual({
+        learningState: {
+          xp: 25,
+          solved: 2,
+          cachedQuizKey: 'q:typescript',
+          cachedQuizzes: [{ question: 'Q1' }],
+        },
+        achievementState: { unlockDates: { 'ten-k-requests': 123 } },
+      });
+
+      const nextApp = createLocalApp({
+        core: makeFixtureCore(),
+        viewStateFile,
+      });
+      const state = await nextApp.routeLocalRequest('GET', '/api/view-state');
+
+      expect(state.statusCode).toBe(200);
+      expect(JSON.parse(state.body)).toEqual({
+        state: {
+          learningState: {
+            xp: 25,
+            solved: 2,
+            cachedQuizKey: 'q:typescript',
+            cachedQuizzes: [{ question: 'Q1' }],
+          },
+          achievementState: { unlockDates: { 'ten-k-requests': 123 } },
+        },
+      });
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 
   it('serves primary observe and measure page RPC data from parsed local state', async () => {

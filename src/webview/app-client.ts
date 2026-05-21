@@ -5,6 +5,8 @@
 
 /* Runtime-neutral webview client abstraction. */
 
+import { mergePersistedViewState, sanitizePersistedViewState } from '../view-state';
+
 export type AppClientMessage = Record<string, unknown>;
 
 export interface AppClient {
@@ -139,6 +141,7 @@ export function createVsCodeAppClient(api: VsCodeApi): AppClient {
 export interface BrowserAppClientOptions {
   rpcPath?: string;
   reloadPath?: string;
+  statePath?: string;
   storageKey?: string;
   fetchFn?: typeof fetch;
 }
@@ -146,9 +149,52 @@ export interface BrowserAppClientOptions {
 export function createBrowserAppClient(options: BrowserAppClientOptions = {}): AppClient {
   const rpcPath = options.rpcPath ?? '/api/rpc';
   const reloadPath = options.reloadPath ?? '/api/reload';
+  const statePath = options.statePath ?? '/api/view-state';
   const storageKey = options.storageKey ?? 'ai-engineer-coach:view-state';
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   let memoryState: unknown = null;
+  let persistTimer: number | null = null;
+
+  function readStoredState(): unknown {
+    if (typeof window === 'undefined') {
+      return memoryState;
+    }
+
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) {
+      return memoryState;
+    }
+
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      return memoryState;
+    }
+  }
+
+  function persistState(state: unknown): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
+    if (typeof fetchFn !== 'function') {
+      return;
+    }
+
+    if (persistTimer) {
+      window.clearTimeout(persistTimer);
+    }
+
+    const persistedState = sanitizePersistedViewState(state);
+    persistTimer = window.setTimeout(() => {
+      void fetchFn(statePath, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ state: persistedState }),
+      }).catch(() => null);
+    }, 0);
+  }
 
   return {
     async request<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T> {
@@ -168,24 +214,11 @@ export function createBrowserAppClient(options: BrowserAppClientOptions = {}): A
       return data.data as T;
     },
     getState() {
-      if (typeof window === 'undefined') {
-        return memoryState;
-      }
-      const raw = window.localStorage.getItem(storageKey);
-      if (!raw) {
-        return memoryState;
-      }
-      try {
-        return JSON.parse(raw) as unknown;
-      } catch {
-        return memoryState;
-      }
+      return readStoredState();
     },
     setState(state) {
       memoryState = state;
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(storageKey, JSON.stringify(state));
-      }
+      persistState(state);
     },
     addMessageListener(listener) {
       if (typeof window === 'undefined') {
@@ -194,13 +227,35 @@ export function createBrowserAppClient(options: BrowserAppClientOptions = {}): A
 
       const readyTimer = window.setTimeout(() => {
         void (async () => {
+          const localState = readStoredState();
+          memoryState = localState;
+          const hydrateState = typeof fetchFn === 'function'
+            ? fetchFn(statePath, { method: 'GET' })
+              .then(async (response) => {
+                const data = await response.json() as { state?: unknown };
+                if (!response.ok) {
+                  return;
+                }
+                memoryState = mergePersistedViewState(localState, data.state);
+                persistState(memoryState);
+              })
+              .catch(() => null)
+            : Promise.resolve();
           if (typeof fetchFn === 'function') {
-            await fetchFn(reloadPath, { method: 'POST' }).catch(() => null);
+            await Promise.all([
+              fetchFn(reloadPath, { method: 'POST' }).catch(() => null),
+              hydrateState,
+            ]);
           }
           listener({ type: 'dataReady', currentWorkspace: '' });
         })();
       }, 0);
-      return () => window.clearTimeout(readyTimer);
+      return () => {
+        window.clearTimeout(readyTimer);
+        if (persistTimer) {
+          window.clearTimeout(persistTimer);
+        }
+      };
     },
   };
 }

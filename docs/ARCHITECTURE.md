@@ -70,6 +70,8 @@ Local server should expose small endpoints:
 - `POST /api/reload`
 - `GET /api/dashboard`
 - `POST /api/rpc`
+- `GET /api/view-state`
+- `POST /api/view-state`
 - `GET /api/session/:id`
 - `GET /api/images`
 - `GET /api/privacy/inventory`
@@ -117,10 +119,11 @@ Completed porting groundwork:
 - Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
 - Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.
 - Browser local UI loads the reused webview bundle from `dist/webview/`, asks the local app to reload parsed data on startup, then uses the browser `AppClient` to target local endpoints.
+- Browser local UI now also hydrates and persists Level Up `learningState` and `achievementState` through `GET/POST /api/view-state`, backed by `~/.ai-engineer-coach/view-state.json`, so learning XP, streaks, achievement unlock dates, and cached quiz templates survive browser storage resets.
 - Local `/api/rpc` now also covers Coding Moments image gallery data and lazy screenshot extraction through `getImageGallery` and `getSessionImages`, plus Anti-Patterns DSL parser coverage diagnostics through `getParserCoverage` and `getParserPreview`, so localhost can reuse those existing pages without VS Code.
 - Local `/api/rpc` now also covers the Level Up analytics primitives `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps`, so the reused Learning and Achievements tabs render in localhost mode without VS Code RPC support.
 - Local `/api/rpc` now also covers deterministic offline Learning generators through `generateLearningQuiz`, `generateLearningResources`, `generateCodeComparison`, and `generateDidYouKnow`, so the reused Learning tab stays interactive on localhost without VS Code or cloud-backed LLM calls.
 - Remaining explicit localhost gaps are now the unsupported SDLC/Share tabs plus upcoming privacy controls. Unsupported localhost gaps continue to fail closed with explicit placeholders instead of surfacing raw `unknown_rpc_method` errors.
 
 Next architectural step:
-- persist local Learning/Achievement XP and streak state for `M7-01`, then continue privacy controls without adding network or VS Code dependencies.
+- add privacy inventory and controls for `M8-01` without adding network or VS Code dependencies.

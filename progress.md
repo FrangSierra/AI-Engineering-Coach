@@ -129,6 +129,13 @@
 - Verification passed: `rtk proxy npx vitest run src/local-app/learning-content.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost RPC coverage and supported offline Learning behavior changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and privacy rules did not change.
 - Tracker decision: set `M7-01` and `M8-01` to `ready` now that `M6-07` is complete. Next task: `M7-01` by task order.
+- Current task: `M7-01` wire local learning and achievements.
+- Completed `M7-01`: added shared persisted Level Up view-state sanitization, local `GET/POST /api/view-state`, and `~/.ai-engineer-coach/view-state.json` backing so localhost restores `learningState` and `achievementState` before `dataReady`. Browser-side Level Up state now survives `localStorage` clears/reloads for learning XP, streaks, cached quizzes, and achievement unlock dates.
+- Added `src/webview/learning-progress.ts` scoring helpers, persisted `learningState.xp`, and wired quiz/code-review correct answers to award XP in the Learning stats row.
+- Expanded focused coverage in `src/webview/learning-progress.test.ts`, `src/webview/app-client.test.ts`, `src/local-app/server.test.ts`, and `tests/e2e-local/local-app.spec.ts` so localhost proves view-state disk persistence and quiz recovery after clearing browser storage.
+- Verification passed: `rtk proxy npx vitest run src/webview/learning-progress.test.ts src/webview/app-client.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost public API shape and Level Up persistence/storage flow changed durably. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope is unchanged and the privacy doc already allowed local achievements/progress writes.
+- Next task: `M8-01` add privacy inventory and controls.
 
 ## Working Notes
 

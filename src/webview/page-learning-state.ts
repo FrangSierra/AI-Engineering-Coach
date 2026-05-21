@@ -110,6 +110,7 @@ export interface LearningPathEntry {
 }
 
 export interface LearningState {
+  xp: number;
   solved: number;
   failed: number;
   streak: number;
@@ -142,6 +143,7 @@ export interface LearningState {
 }
 
 const DEFAULT_LEARNING_STATE: LearningState = {
+  xp: 0,
   solved: 0,
   failed: 0,
   streak: 0,

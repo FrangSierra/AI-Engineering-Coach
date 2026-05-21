@@ -36,6 +36,7 @@ import {
   generateOfflineLearningResources,
 } from './learning-content';
 import { generateSkillTemplate, triageSkillClusters, type OfflineSkillCluster } from './skill-finder-lite';
+import { readPersistedViewState, writePersistedViewState } from './view-state-store';
 
 export interface LocalResponse {
   statusCode: number;
@@ -47,6 +48,7 @@ export interface LocalServerOptions {
   core?: CorePublicApi;
   logsDirs?: string[];
   now?: () => number;
+  viewStateFile?: string;
 }
 
 export interface LocalApp {
@@ -960,6 +962,7 @@ function staticResponse(pathname: string): LocalResponse | null {
 export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
   const core = options.core ?? createCorePublicApi();
   const now = options.now ?? Date.now;
+  const viewStateFile = options.viewStateFile;
   let parsed: LocalParsedState | null = null;
   let loadedAt: string | null = null;
   ensureLocalRuleAssetsLoaded();
@@ -1024,6 +1027,16 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
 
     if (method === 'POST' && url.pathname === '/api/cache/clear') {
       return clearParsedState();
+    }
+
+    if (method === 'GET' && url.pathname === '/api/view-state') {
+      return json(200, { state: readPersistedViewState(viewStateFile) });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/view-state') {
+      const request = parseBody(body);
+      const state = isRecord(request) && 'state' in request ? request.state : request;
+      return json(200, { state: writePersistedViewState(state, viewStateFile) });
     }
 
     if (method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {

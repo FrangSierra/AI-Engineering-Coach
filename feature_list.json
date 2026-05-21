@@ -201,9 +201,9 @@
       "name": "Wire local learning and achievements",
       "description": "Persist XP, streaks, achievements, and template quizzes locally.",
       "dependencies": ["M4-01", "M6-07"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests for scoring plus Playwright achievements page.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added shared persisted Level Up view-state sanitization plus local `GET/POST /api/view-state` storage backed by `~/.ai-engineer-coach/view-state.json`, hydrated browser `learningState`/`achievementState` before localhost `dataReady`, and introduced persisted learning XP scoring for correct quiz/code-review answers. Verified with `rtk proxy npx vitest run src/webview/learning-progress.test.ts src/webview/app-client.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M8-01",

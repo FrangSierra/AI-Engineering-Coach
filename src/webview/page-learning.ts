@@ -8,6 +8,7 @@
 import { DateFilter } from '../core/types';
 import { rpc, COLORS } from './shared';
 import { html, render, LoadingScreen } from './render';
+import { getCodeReviewXp, getQuizXp } from './learning-progress';
 import { renderSnakeGame } from './page-learning-snake';
 import { renderCodeReviewRound, renderDidYouKnowHtml, renderQuiz, renderResourcesHtml } from './page-learning-templates';
 import { SVG } from './svg-icons';
@@ -143,13 +144,14 @@ function updateStats(state: LearningState): void {
   const totalAttempts = state.solved + state.failed;
   const accuracy = totalAttempts > 0 ? Math.round((state.solved / totalAttempts) * 100) : 0;
   const vals = document.querySelectorAll<HTMLElement>('.learn-stat-val');
-  if (vals.length >= 6) {
-    vals[0].textContent = String(state.solved);
-    vals[1].textContent = String(state.failed);
-    vals[2].textContent = `${accuracy}%`;
-    vals[3].textContent = `${state.streak}/${state.bestStreak}`;
-    vals[4].textContent = state.currentDifficulty;
-    vals[5].textContent = String(state.learningPath.length);
+  if (vals.length >= 7) {
+    vals[0].textContent = String(state.xp);
+    vals[1].textContent = String(state.solved);
+    vals[2].textContent = String(state.failed);
+    vals[3].textContent = `${accuracy}%`;
+    vals[4].textContent = `${state.streak}/${state.bestStreak}`;
+    vals[5].textContent = state.currentDifficulty;
+    vals[6].textContent = String(state.learningPath.length);
   }
 }
 
@@ -167,6 +169,7 @@ function buildLearningMarkup(
     <div class="learn-page">
       <div class="learn-hero"><div class="learn-hero-left"><div class="learn-hero-icon">${SVG.graduationCap}</div><div><h2 class="learn-hero-title">Learning Center</h2><p class="learn-hero-sub">Your AI-personalized upskilling program, built from your actual Copilot usage. The skill tree adapts to your languages, dependencies, and projects -- so everything you learn is directly applicable to your work. Explore freely, but pass quizzes to level up.</p></div></div></div>
       <div class="learn-stats">
+        <div class="learn-stat"><div class="learn-stat-val" style="color:${COLORS.purple}">${state.xp}</div><div class="learn-stat-lbl">XP</div></div>
         <div class="learn-stat"><div class="learn-stat-val" style="color:${COLORS.green}">${state.solved}</div><div class="learn-stat-lbl">Correct</div></div>
         <div class="learn-stat"><div class="learn-stat-val" style="color:${COLORS.red}">${state.failed}</div><div class="learn-stat-lbl">Incorrect</div></div>
         <div class="learn-stat"><div class="learn-stat-val" style="color:${COLORS.blue}">${accuracy}%</div><div class="learn-stat-lbl">Accuracy</div></div>
@@ -393,7 +396,10 @@ function wireCodeReviewHandlers(container: HTMLElement, rounds: CodeComparisonRo
       const correct = pick === r.betterSnippet;
 
       state.codeReviewTotal++;
-      if (correct) state.codeReviewCorrect++;
+      if (correct) {
+        state.codeReviewCorrect++;
+        state.xp += getCodeReviewXp(r);
+      }
       if (!state.codeReviewSeenTopics.includes(r.title)) {
         state.codeReviewSeenTopics.push(r.title);
         if (state.codeReviewSeenTopics.length > 20) state.codeReviewSeenTopics.shift();
@@ -740,6 +746,7 @@ export async function renderLearning(container: HTMLElement, filter: DateFilter)
 }
 
 function handleCorrectAnswer(state: LearningState, q: QuizQuestion): void {
+  state.xp += getQuizXp(q);
   state.solved++;
   state.streak++;
   if (state.streak > state.bestStreak) state.bestStreak = state.streak;
