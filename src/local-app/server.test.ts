@@ -81,7 +81,7 @@ function makeFixtureCore(): CorePublicApi {
             }),
           ],
           editLocIndex: new Map(),
-          workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: '/fixture/workspace' }]]),
+          workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: process.cwd() }]]),
           sessionSourceIndex: new Map(),
         },
         dirMetas: {},
@@ -250,6 +250,89 @@ describe('local server', () => {
         min: 24,
         max: 24,
       },
+    });
+  });
+
+  it('serves local rules, playground, and static context health RPC data', async () => {
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      now: () => Date.UTC(2026, 0, 3, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const ruleEditor = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getRuleEditor',
+      params: {},
+    }));
+    expect(ruleEditor.statusCode).toBe(200);
+    const ruleEditorData = JSON.parse(ruleEditor.body).data;
+    expect(ruleEditorData.rules.length).toBeGreaterThan(0);
+    expect(ruleEditorData.layers.map((layer: { layer: string }) => layer.layer)).toContain('personal');
+    expect(Array.isArray(ruleEditorData.pending)).toBe(true);
+
+    const fieldSchema = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getFieldSchema' }));
+    expect(fieldSchema.statusCode).toBe(200);
+    expect(JSON.parse(fieldSchema.body).data.fields.some((field: { name: string }) => field.name === 'messageLength')).toBe(true);
+
+    const functions = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getFunctionCatalog' }));
+    expect(functions.statusCode).toBe(200);
+    expect(JSON.parse(functions.body).data.functions.length).toBeGreaterThan(0);
+
+    const metrics = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({ method: 'getMetricList' }));
+    expect(metrics.statusCode).toBe(200);
+    expect(JSON.parse(metrics.body).data.metrics.length).toBeGreaterThan(0);
+
+    const evaluated = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'evaluateExpression',
+      params: { expr: 'messageLength >= 24', scope: 'requests' },
+    }));
+    expect(evaluated.statusCode).toBe(200);
+    expect(JSON.parse(evaluated.body).data).toMatchObject({
+      matched: 2,
+      total: 2,
+      ratio: 100,
+    });
+
+    const compiled = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'compileNlRule',
+      params: { prompt: 'short prompts', scope: 'requests' },
+    }));
+    expect(compiled.statusCode).toBe(200);
+    expect(JSON.parse(compiled.body).data).toMatchObject({
+      valid: true,
+      usedLlm: false,
+    });
+
+    const configHealth = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getConfigHealth',
+      params: {},
+    }));
+    expect(configHealth.statusCode).toBe(200);
+    expect(JSON.parse(configHealth.body).data).toMatchObject({
+      overallScore: expect.any(Number),
+      workspaces: expect.any(Array),
+    });
+
+    const contextAvailability = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getContextRangeAvailability',
+      params: { filter: {} },
+    }));
+    expect(contextAvailability.statusCode).toBe(200);
+    expect(JSON.parse(contextAvailability.body).data).toMatchObject({
+      rangesWithTokens: expect.any(Array),
+      matchingSessions: 1,
+    });
+
+    const contextReview = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'reviewContextFiles',
+      params: { workspaceIds: ['ws-1'], count: 1 },
+    }));
+    expect(contextReview.statusCode).toBe(200);
+    expect(JSON.parse(contextReview.body).data.reviews[0]).toMatchObject({
+      workspaceId: 'ws-1',
+      overallGrade: expect.any(String),
+      summary: expect.stringContaining('Local static review'),
     });
   });
 

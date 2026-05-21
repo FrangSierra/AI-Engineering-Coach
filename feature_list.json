@@ -121,9 +121,9 @@
       "name": "Wire local rules and context health",
       "description": "Run anti-patterns, rule editor, playground, trust gate, and static context health without network.",
       "dependencies": ["M4-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests for rule/trust logic plus Playwright editor/context flows.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added local `/api/rpc` coverage for rule editor/previews/source/save/threshold/test, offline heuristic rule generation/compilation, rule playground schema/metrics/expression evaluation, context health/management/range availability, and static context review without VS Code or network calls. Fixed metric layer reload so repeated local app instances keep built-in playground metrics. Verified with `npx vitest run src/local-app/server.test.ts src/core/rule-loader.test.ts`, `npm run typecheck`, `npm run build`, `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`, and `npx playwright test --config=playwright.local-app.config.ts`. A first Playwright attempt through `rtk proxy` failed during Chromium launch with SIGTRAP/EPERM before test code ran; direct retry passed."
     },
     {
       "id": "M6-01",
@@ -131,7 +131,7 @@
       "name": "Add offline skill finder lite",
       "description": "Detect repeated prompt clusters locally and generate skill drafts from templates.",
       "dependencies": ["M5-01"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests with fixtures plus Playwright draft preview/export flow.",
       "evidence": ""
     },

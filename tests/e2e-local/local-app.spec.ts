@@ -75,7 +75,7 @@ function makeFixtureCore(): CorePublicApi {
             }),
           ],
           editLocIndex: new Map(),
-          workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: '/fixture/workspace' }]]),
+          workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: process.cwd() }]]),
           sessionSourceIndex: new Map(),
         },
         dirMetas: {},
@@ -147,4 +147,22 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('[data-page="data-explorer"]').click();
   await expect(page.locator('#content')).toContainText('Data Explorer');
   await expect(page.locator('#explorer-field-list')).toContainText('messageLength');
+
+  await page.locator('[data-page="anti-patterns"]').click();
+  await expect(page.locator('#content')).toContainText('Anti-Patterns');
+  await page.locator('.ap-tab[data-tab="rules"]').click();
+  await expect(page.locator('#content')).toContainText('Rules');
+  await expect(page.locator('#content')).toContainText('Built-in');
+
+  await page.locator('[data-page="config-health"]').click();
+  await expect(page.locator('#content')).toContainText('Context Health');
+  await expect(page.locator('#content')).toContainText('Workspace Context Map');
+
+  await page.locator('[data-page="rule-playground"]').click();
+  await expect(page.locator('#content')).toContainText('Rule Playground');
+  await expect(page.locator('#ref-fields')).toContainText('messageLength');
+  await page.locator('#playground-expr').fill('messageLength >= 24');
+  await page.locator('#playground-run').click();
+  await expect(page.locator('#playground-results')).toContainText('Matched');
+  await expect(page.locator('#playground-results')).toContainText('2');
 });

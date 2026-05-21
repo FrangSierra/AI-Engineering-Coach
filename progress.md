@@ -64,6 +64,15 @@
 - Additional check: `npm run check` was attempted after task verification and still fails on a pre-existing lint error in `src/core/public-api.test.ts:136` (`@typescript-eslint/unbound-method`), outside this task's changed files.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because local RPC coverage and browser startup reload behavior are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update needed because scope and local-only read/write privacy rules did not change.
 - Next task: `M5-01` wire local rules and context health without network or VS Code dependencies.
+- Current task: `M5-01` wire local rules and context health without network or VS Code dependencies.
+- Completed `M5-01`: added local `/api/rpc` coverage for anti-pattern rule editor data, rule previews/source/save/threshold/test paths, trust pending summary, offline heuristic rule generation/compilation, rule playground schema/function/metric/expression calls, context health/context management/range availability, and static context review. Occurrence explanations that require an IDE/cloud LLM now return a disabled offline response in the local MVP instead of calling VS Code or network providers.
+- Fixed metric layer reload behavior so repeated local app instances keep built-in rule playground metrics after `loadAllMetricLayers()` clears the metric store.
+- Expanded fixture-backed API coverage in `src/local-app/server.test.ts` and Playwright local smoke coverage for anti-pattern rules, context health, and rule playground expression evaluation.
+- Verification passed: `npx vitest run src/local-app/server.test.ts src/core/rule-loader.test.ts`; `npm run typecheck`; `npm run build`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`; `npx playwright test --config=playwright.local-app.config.ts`.
+- Verification note: first Playwright attempt through `rtk proxy` failed before test code on Chromium launch (`SIGTRAP` / `kill EPERM`); direct retry with the same config passed.
+- Debug note: an ad hoc `npx tsx` inspection command tried to fetch `tsx` from npm and failed because network access is unavailable; it was not part of task verification and did not affect product code.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because local RPC coverage, offline rule generation behavior, and static context review are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and local-only read/write rules were unchanged.
+- Next task: `M6-01` add offline skill finder lite.
 
 ## Working Notes
 

@@ -251,6 +251,7 @@ export function loadProjectMetrics(workspaceRoot: string, trustGate?: TrustGate)
  */
 export function loadAllMetricLayers(workspaceRoot?: string, trustGate?: TrustGate): { builtin: number; personal: number; project: number } {
   clearMetrics();
+  builtinMetricsRegistered = false;
   const builtin = registerAllBuiltinMetrics();
   const personal = loadPersonalMetrics(trustGate);
   const project = workspaceRoot ? loadProjectMetrics(workspaceRoot, trustGate) : 0;
@@ -411,6 +412,7 @@ export async function loadProjectMetricsAsync(workspaceRoot: string, trustGate?:
 
 export async function loadAllMetricLayersAsync(workspaceRoot?: string, trustGate?: TrustGate): Promise<{ builtin: number; personal: number; project: number }> {
   clearMetrics();
+  builtinMetricsRegistered = false;
   const builtin = await registerAllBuiltinMetricsAsync();
   const [personal, project] = await Promise.all([
     loadPersonalMetricsAsync(trustGate),
