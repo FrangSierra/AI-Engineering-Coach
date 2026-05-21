@@ -127,7 +127,13 @@ function makeFixtureCore(): CorePublicApi {
 test('localhost app serves reused primary pages from local data', async ({ page }) => {
   const tempDir = mkdtempSync(join(tmpdir(), 'coach-level-up-state-'));
   const viewStateFile = join(tempDir, 'view-state.json');
-  const app = createLocalApp({ core: makeFixtureCore(), viewStateFile });
+  const privacySettingsFile = join(tempDir, 'settings.json');
+  const app = createLocalApp({
+    core: makeFixtureCore(),
+    viewStateFile,
+    privacySettingsFile,
+    now: () => Date.UTC(2026, 4, 21, 12),
+  });
 
   try {
     await page.route('http://localhost/', async (route) => {
@@ -177,6 +183,23 @@ test('localhost app serves reused primary pages from local data', async ({ page 
         body: response.body,
       });
     });
+    await page.route('http://localhost/api/privacy/*', async (route) => {
+      const url = new URL(route.request().url());
+      const response = await app.routeLocalRequest(route.request().method(), url.pathname, route.request().postData() ?? '');
+      await route.fulfill({
+        status: response.statusCode,
+        contentType: response.contentType,
+        body: response.body,
+      });
+    });
+    await page.route('http://localhost/api/cache/clear', async (route) => {
+      const response = await app.routeLocalRequest('POST', '/api/cache/clear', route.request().postData() ?? '');
+      await route.fulfill({
+        status: response.statusCode,
+        contentType: response.contentType,
+        body: response.body,
+      });
+    });
 
     await page.goto('http://localhost/');
 
@@ -200,6 +223,7 @@ test('localhost app serves reused primary pages from local data', async ({ page 
     'level-up',
     'data-explorer',
     'rule-playground',
+    'privacy',
   ]);
   await expect(page.locator('#content')).toContainText('Requests');
 
@@ -322,6 +346,24 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('.preview-field-label[data-field="variableKinds"]').click();
   await expect(page.locator('#coverage-preview-view')).toContainText('focused: Variable Kinds');
   await expect(page.locator('#coverage-preview-view')).toContainText('{image}');
+  await page.locator('#rule-dsl-ref-close').click();
+
+  await page.locator('[data-page="privacy"]').click();
+  await expect(page.locator('#content')).toContainText('Privacy');
+  await expect(page.locator('.privacy-status')).toContainText('Offline');
+  await expect(page.locator('#content')).toContainText('/fixture/logs');
+  await expect(page.locator('#privacy-full-prompt-toggle')).not.toBeChecked();
+  await page.locator('.privacy-control-row .experiment-toggle').click();
+  await expect(page.locator('#privacy-full-prompt-toggle')).toBeChecked();
+  await expect(page.locator('#content')).toContainText('Privacy settings saved.');
+  expect(JSON.parse(readFileSync(privacySettingsFile, 'utf-8'))).toEqual({ fullPromptPersistence: true });
+  const downloadExport = page.waitForEvent('download');
+  await page.locator('#privacy-export').click();
+  const privacyDownload = await downloadExport;
+  expect(privacyDownload.suggestedFilename()).toBe('ai-engineer-coach-redacted-2026-05-21.json');
+  await expect(page.locator('#content')).toContainText('Redacted export downloaded.');
+  await page.locator('#privacy-clear-cache').click();
+  await expect(page.locator('#content')).toContainText('Cache cleared');
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }

@@ -75,6 +75,9 @@ Local server should expose small endpoints:
 - `GET /api/session/:id`
 - `GET /api/images`
 - `GET /api/privacy/inventory`
+- `GET /api/privacy/settings`
+- `POST /api/privacy/settings`
+- `GET /api/privacy/export`
 - `POST /api/cache/clear`
 
 Exact API can change during implementation, but every endpoint must be covered by tests or Playwright if user-visible.
@@ -124,6 +127,7 @@ Completed porting groundwork:
 - Local `/api/rpc` now also covers the Level Up analytics primitives `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps`, so the reused Learning and Achievements tabs render in localhost mode without VS Code RPC support.
 - Local `/api/rpc` now also covers deterministic offline Learning generators through `generateLearningQuiz`, `generateLearningResources`, `generateCodeComparison`, and `generateDidYouKnow`, so the reused Learning tab stays interactive on localhost without VS Code or cloud-backed LLM calls.
 - Remaining explicit localhost gaps are now the unsupported SDLC/Share tabs plus upcoming privacy controls. Unsupported localhost gaps continue to fail closed with explicit placeholders instead of surfacing raw `unknown_rpc_method` errors.
+- Local privacy controls now expose `GET /api/privacy/inventory`, `GET/POST /api/privacy/settings`, and `GET /api/privacy/export`. The browser Privacy page shows offline/read/write inventory, persists the full-prompt persistence preference under `~/.ai-engineer-coach/settings.json`, calls `POST /api/cache/clear`, and downloads a redacted local export that removes prompt/response text, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions.
 
 Next architectural step:
-- add privacy inventory and controls for `M8-01` without adding network or VS Code dependencies.
+- run the pre-Phase-2 product/code audit for `M8-02` before starting any Phase 2 online work.

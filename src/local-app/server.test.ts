@@ -775,6 +775,99 @@ describe('local server', () => {
     expect(JSON.parse(dashboard.body)).toEqual({ error: 'not_loaded' });
   });
 
+  it('serves privacy inventory and persists privacy settings', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'coach-privacy-server-'));
+    const viewStateFile = join(tempDir, 'view-state.json');
+    const privacySettingsFile = join(tempDir, 'settings.json');
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      viewStateFile,
+      privacySettingsFile,
+    });
+
+    try {
+      const inventory = await app.routeLocalRequest('GET', '/api/privacy/inventory');
+      expect(inventory.statusCode).toBe(200);
+      expect(JSON.parse(inventory.body).inventory).toMatchObject({
+        offlineMode: true,
+        readLocations: ['/fixture/logs'],
+        network: {
+          default: 'disabled',
+          mvpUploads: 'none',
+        },
+        writeLocations: {
+          viewState: viewStateFile,
+          settings: privacySettingsFile,
+        },
+        controls: {
+          clearCache: true,
+          redactedExport: true,
+          fullPromptPersistence: false,
+        },
+      });
+
+      const save = await app.routeLocalRequest('POST', '/api/privacy/settings', JSON.stringify({
+        settings: { fullPromptPersistence: true, ignored: true },
+      }));
+      expect(save.statusCode).toBe(200);
+      expect(JSON.parse(save.body)).toEqual({ settings: { fullPromptPersistence: true } });
+      expect(JSON.parse(readFileSync(privacySettingsFile, 'utf-8'))).toEqual({ fullPromptPersistence: true });
+
+      const load = await app.routeLocalRequest('GET', '/api/privacy/settings');
+      expect(load.statusCode).toBe(200);
+      expect(JSON.parse(load.body)).toEqual({ settings: { fullPromptPersistence: true } });
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('serves a redacted privacy export after reload', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'coach-privacy-export-'));
+    const app = createLocalApp({
+      core: makeFixtureCore(),
+      privacySettingsFile: join(tempDir, 'settings.json'),
+      now: () => Date.UTC(2026, 4, 21, 12),
+    });
+
+    try {
+      const notLoaded = await app.routeLocalRequest('GET', '/api/privacy/export');
+      expect(notLoaded.statusCode).toBe(409);
+
+      await app.routeLocalRequest('POST', '/api/reload');
+      const exported = await app.routeLocalRequest('GET', '/api/privacy/export');
+      const payload = JSON.parse(exported.body);
+
+      expect(exported.statusCode).toBe(200);
+      expect(payload.export).toMatchObject({
+        exportedAt: '2026-05-21T12:00:00.000Z',
+        offlineMode: true,
+        totals: {
+          sessions: 1,
+          requests: 2,
+          workspaces: 1,
+          harnesses: ['Codex'],
+        },
+      });
+      expect(payload.export.sessions[0]).toMatchObject({
+        workspaceName: '[redacted]',
+        location: '[redacted]',
+        creationDate: null,
+        lastMessageDate: null,
+      });
+      expect(payload.export.sessions[0].requests[0]).toMatchObject({
+        timestamp: null,
+        messageText: '[redacted]',
+        responseText: '[redacted]',
+        editedFiles: [],
+        referencedFiles: [],
+      });
+      expect(JSON.stringify(payload.export)).not.toContain('coach-fixture');
+      expect(JSON.stringify(payload.export)).not.toContain('Implement dashboard API');
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   it('serves a static host placeholder', async () => {
     const response = await routeLocalRequest('GET', '/');
 

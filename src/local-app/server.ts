@@ -36,7 +36,14 @@ import {
   generateOfflineLearningResources,
 } from './learning-content';
 import { generateSkillTemplate, triageSkillClusters, type OfflineSkillCluster } from './skill-finder-lite';
-import { readPersistedViewState, writePersistedViewState } from './view-state-store';
+import {
+  createPrivacyInventory,
+  createRedactedExport,
+  getPrivacySettingsFilePath,
+  readPrivacySettings,
+  writePrivacySettings,
+} from './privacy';
+import { getLocalViewStateFilePath, readPersistedViewState, writePersistedViewState } from './view-state-store';
 
 export interface LocalResponse {
   statusCode: number;
@@ -49,6 +56,7 @@ export interface LocalServerOptions {
   logsDirs?: string[];
   now?: () => number;
   viewStateFile?: string;
+  privacySettingsFile?: string;
 }
 
 export interface LocalApp {
@@ -131,6 +139,8 @@ const LOCAL_APP_HTML = `<!doctype html>
         <li class="nav-group-header">Explore</li>
         <li><a href="#" data-page="data-explorer"><span class="nav-icon">&#9776;</span> Data Explorer</a></li>
         <li><a href="#" data-page="rule-playground"><span class="nav-icon">&#9881;</span> Rule Playground</a></li>
+        <li class="nav-group-header">Privacy</li>
+        <li><a href="#" data-page="privacy"><span class="nav-icon">&#9673;</span> Privacy</a></li>
       </ul>
       <div class="sidebar-filters">
         <div class="sidebar-filter">
@@ -963,6 +973,8 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
   const core = options.core ?? createCorePublicApi();
   const now = options.now ?? Date.now;
   const viewStateFile = options.viewStateFile;
+  const resolvedViewStateFile = viewStateFile ?? getLocalViewStateFilePath();
+  const privacySettingsFile = options.privacySettingsFile ?? getPrivacySettingsFilePath();
   let parsed: LocalParsedState | null = null;
   let loadedAt: string | null = null;
   ensureLocalRuleAssetsLoaded();
@@ -1027,6 +1039,42 @@ export function createLocalApp(options: LocalServerOptions = {}): LocalApp {
 
     if (method === 'POST' && url.pathname === '/api/cache/clear') {
       return clearParsedState();
+    }
+
+    if (method === 'GET' && url.pathname === '/api/privacy/inventory') {
+      const logsDirs = options.logsDirs ?? core.parser.findLogsDirs();
+      const settings = readPrivacySettings(privacySettingsFile);
+      return json(200, {
+        inventory: createPrivacyInventory({
+          logsDirs,
+          viewStateFile: resolvedViewStateFile,
+          settingsFile: privacySettingsFile,
+          settings,
+        }),
+      });
+    }
+
+    if (method === 'GET' && url.pathname === '/api/privacy/settings') {
+      return json(200, { settings: readPrivacySettings(privacySettingsFile) });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/privacy/settings') {
+      const request = parseBody(body);
+      const settings = isRecord(request) && 'settings' in request ? request.settings : request;
+      return json(200, { settings: writePrivacySettings(settings, privacySettingsFile) });
+    }
+
+    if (method === 'GET' && url.pathname === '/api/privacy/export') {
+      if (!parsed) {
+        return json(409, { error: 'not_loaded' });
+      }
+      return json(200, {
+        export: createRedactedExport({
+          sessions: parsed.sessions,
+          settings: readPrivacySettings(privacySettingsFile),
+          exportedAt: new Date(now()).toISOString(),
+        }),
+      });
     }
 
     if (method === 'GET' && url.pathname === '/api/view-state') {

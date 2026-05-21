@@ -1402,6 +1402,87 @@
 .page-empty-icon { margin-bottom: 16px; color: var(--text-muted); }
 .page-empty h2 { font-size: 18px; margin-bottom: 8px; }
 
+/* ---- Privacy page -------------------------------------------------- */
+.privacy-page { max-width: 1100px; }
+.privacy-status {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+.privacy-status.ok { color: var(--green, #3fb950); background: rgba(63, 185, 80, 0.12); }
+.privacy-status.warn { color: var(--accent-orange, #d18616); background: rgba(209, 134, 22, 0.14); }
+.privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.privacy-card {
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 14px;
+}
+.privacy-card h3 { margin: 0 0 10px; font-size: 14px; }
+.privacy-card p { color: var(--text-muted); font-size: 12px; line-height: 1.45; margin: 4px 0 0; }
+.privacy-path-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.privacy-path-row {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: flex-start;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.privacy-path-row code {
+  color: var(--text);
+  word-break: break-all;
+  text-align: right;
+}
+.privacy-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0 12px;
+}
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.privacy-btn {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.privacy-btn.primary { background: var(--button-bg); color: var(--button-fg); border-color: var(--button-bg); }
+.privacy-btn.secondary { background: transparent; color: var(--text); }
+.privacy-btn:hover { filter: brightness(1.08); }
+.privacy-status-line { min-height: 18px; margin-top: 10px; color: var(--green, #3fb950); font-size: 12px; }
+.privacy-pill-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.privacy-pill {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 9px;
+  color: var(--text-muted);
+  font-size: 12px;
+  background: var(--bg-tertiary);
+}
+
 /* Workspace filter pills */
 .img-ws-filter {
   display: flex; flex-wrap: wrap; gap: 6px;

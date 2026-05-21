@@ -136,6 +136,12 @@
 - Verification passed: `rtk proxy npx vitest run src/webview/learning-progress.test.ts src/webview/app-client.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost public API shape and Level Up persistence/storage flow changed durably. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope is unchanged and the privacy doc already allowed local achievements/progress writes.
 - Next task: `M8-01` add privacy inventory and controls.
+- Current task: `M8-01` add privacy inventory and controls.
+- Completed `M8-01`: added localhost `GET /api/privacy/inventory`, `GET/POST /api/privacy/settings`, and `GET /api/privacy/export`; added a browser Privacy page with read/write inventory, offline status, full-prompt persistence toggle, cache clear, and redacted export download.
+- Added focused redaction/privacy coverage in `src/local-app/privacy.test.ts`, server endpoint coverage in `src/local-app/server.test.ts`, and Playwright coverage for the privacy/settings flow in `tests/e2e-local/local-app.spec.ts`.
+- Verification passed: `npx vitest run src/local-app/privacy.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost public API shape and supported Privacy page behavior changed; updated `docs/PRIVACY_MODEL.md` because privacy controls, app-owned settings, and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because the MVP privacy page was already in scope.
+- Tracker decision: set `M8-02` to `ready` now that `M8-01` is complete. Next task: `M8-02` run the pre-Phase-2 product/code audit with GPT-5.5 high reasoning before any Phase 2 online work.
 
 ## Working Notes
 

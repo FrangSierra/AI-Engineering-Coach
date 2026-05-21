@@ -31,6 +31,24 @@ Default cache location:
 ~/.ai-engineer-coach/
 ```
 
+Current localhost files in that directory include:
+- `parsed.json` and `meta.json` for parsed analytics cache,
+- `sidebar-stats.json` for lightweight sidebar summaries,
+- `view-state.json` for persisted Level Up learning/achievement state,
+- `settings.json` for privacy settings such as full-prompt persistence preference.
+
+## Local Privacy Controls
+
+The localhost Privacy page exposes:
+- read-location inventory from configured local log directories,
+- write-location inventory for the app-owned cache/state/settings files,
+- offline mode status with MVP uploads shown as `none`,
+- cache clearing through `POST /api/cache/clear`,
+- full-prompt persistence preference stored locally in `settings.json`,
+- redacted JSON export through `GET /api/privacy/export`.
+
+Redacted exports are local downloads only. They keep aggregate counts and non-sensitive analytics metadata, and remove prompt text, response text, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions.
+
 ## MVP Network Rules
 
 MVP must not call:

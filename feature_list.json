@@ -211,9 +211,9 @@
       "name": "Add privacy inventory and controls",
       "description": "Show read/write locations, offline mode, clear cache, redacted export, and full-prompt persistence setting.",
       "dependencies": ["M4-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Playwright settings/privacy flow. Unit tests for redaction.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added localhost privacy inventory/settings/export endpoints, browser Privacy page, persisted full-prompt preference, cache clear control, and redacted local export that removes prompts, responses, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions. Verified with `npx vitest run src/local-app/privacy.test.ts src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M8-02",
@@ -221,7 +221,7 @@
       "name": "Run pre-Phase-2 product and code audit",
       "description": "Use GPT-5.5 at high reasoning for a full repo review covering code quality, bugs, UX debt, architecture risk, privacy gaps, verification holes, keep/drop/add recommendations, and explicit Phase 2 opportunity proposals.",
       "dependencies": ["M8-01"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Audit report captures prioritized findings, improvement list, bugs, keep-vs-drop recommendations, and Phase 2 candidate ideas with follow-up tasks.",
       "evidence": ""
     },

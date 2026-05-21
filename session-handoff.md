@@ -2,48 +2,42 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, localhost Coding Moments image gallery RPC, localhost Anti-Patterns DSL parser coverage diagnostics, expanded localhost Playwright smoke coverage, localhost Level Up analytics primitive wiring, deterministic offline Learning generators, and persisted localhost Level Up progress state are complete for the offline-first port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, localhost Coding Moments image gallery RPC, localhost Anti-Patterns DSL parser coverage diagnostics, expanded localhost Playwright smoke coverage, localhost Level Up analytics primitive wiring, deterministic offline Learning generators, persisted localhost Level Up progress state, and localhost Privacy inventory/controls are complete for the offline-first port.
 
 ## Current Task
 
-`M7-01` wire local learning and achievements is done.
+`M8-01` add privacy inventory and controls is done.
 
 ## Next Exact Step
 
-Begin `M8-01`: add privacy inventory and controls.
+Begin `M8-02`: run the pre-Phase-2 product and code audit.
 
-Expose localhost privacy inventory data plus UI controls for offline mode, cache clearing, redacted export, and full-prompt persistence settings. Add focused redaction tests, extend localhost Playwright for privacy/settings flows, and keep MVP paths offline-only.
+Use GPT-5.5 at high reasoning as requested in the tracker. Produce an audit report covering prioritized code quality bugs, UX debt, architecture/privacy risk, verification holes, keep/drop/add recommendations, and explicit Phase 2 opportunity proposals before any Phase 2 online work starts.
 
 ## Blockers
 
-No implementation blocker for `M8-01`.
+No implementation blocker for `M8-02`.
 
-`M8-01` is now the earliest `ready` task. `M8-02` remains blocked on `M8-01`.
+`M8-02` is now the earliest `ready` task. `P2-01` remains blocked on `M8-02`.
 
-Pre-Phase-2 gate now exists: `M8-02` runs after `M8-01` and before any Phase 2 work. It is a full repo/product audit to be run with `GPT-5.5` at `high`.
-
-Model note:
-1. Keep `gpt-5.4` at `high` for `M8-01`.
-2. Use `GPT-5.5` at `high` for `M8-02` because that step is cross-cutting review/synthesis, not narrow implementation.
-
-Known repo-wide verification gap: `npm run check` still fails during lint on a pre-existing `@typescript-eslint/unbound-method` error in `src/core/public-api.test.ts:136`. The `M4-01` task verification passed.
+Known repo-wide verification gap: `npm run check` still fails during lint on a pre-existing `@typescript-eslint/unbound-method` error in `src/core/public-api.test.ts:136`. The `M8-01` task verification passed.
 
 ## Verification State
 
 Passed:
 
 ```bash
-rtk proxy npx vitest run src/webview/learning-progress.test.ts src/webview/app-client.test.ts src/local-app/server.test.ts
-rtk npm run typecheck
-rtk npm run build
-rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
-rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
+npx vitest run src/local-app/privacy.test.ts src/local-app/server.test.ts
+npm run typecheck
+npm run build
+npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
 ```
 
 ## Docs Memory Decision
 
-Updated `docs/ARCHITECTURE.md`. `M7-01` changed durable localhost API shape plus Level Up persistence/storage behavior. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because privacy docs already covered local achievements/progress writes.
+Updated `docs/ARCHITECTURE.md` because localhost public API shape and supported Privacy page behavior changed. Updated `docs/PRIVACY_MODEL.md` because app-owned settings, privacy controls, and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because the MVP privacy page was already in scope.
 
 ## Scope Reminder
 
-Do not start `M8-02` or Phase 2 online work before clearing `M8-01`.
+Do not start Phase 2 online work before completing `M8-02`.
