@@ -6,19 +6,19 @@ Harness setup, documentation memory rules, VS Code coupling map, core public API
 
 ## Current Task
 
-`M6-01` Add offline skill finder lite is done.
+`M6-01` Add offline skill finder lite is done. Tracker now includes localhost stabilization debt ahead of blocked MVP features.
 
 ## Next Exact Step
 
-No `ready` tasks remain in `feature_list.json`.
+Begin `M6-02`: replace localhost `unknown_rpc_method` crashes with explicit unsupported states.
 
-Human needs to review blocked MVP tasks, decide which one to unblock next (`M7-01` learning/achievements or `M8-01` privacy controls), then mark that task `ready` before the next implementation run.
+Start by detecting browser localhost runtime in the remaining unported pages (`image-gallery`, `level-up` tabs, parser coverage subviews), then render clear offline/unsupported placeholders instead of letting missing RPC handlers surface raw errors.
 
 ## Blockers
 
-No implementation blocker inside `M6-01`; task is complete.
+No implementation blocker for `M6-02`.
 
-Repo blocker for next run: `feature_list.json` has no remaining `ready` tasks after `M6-01`. `M7-01` and `M8-01` are still marked `blocked`.
+Later MVP blockers still remain: `M7-01` and `M8-01` are marked `blocked`, but localhost stabilization debt now sits ahead of them.
 
 Known repo-wide verification gap: `npm run check` still fails during lint on a pre-existing `@typescript-eslint/unbound-method` error in `src/core/public-api.test.ts:136`. The `M4-01` task verification passed.
 
@@ -27,11 +27,11 @@ Known repo-wide verification gap: `npm run check` still fails during lint on a p
 Passed:
 
 ```bash
+node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
 rtk proxy npx vitest run src/local-app/skill-finder-lite.test.ts src/local-app/server.test.ts
 npx playwright test --config=playwright.local-app.config.ts
 npm run typecheck
 npm run build
-node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
 npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts
 npx vitest run src/local-app/server.test.ts src/core/rule-loader.test.ts
 npx playwright test --config=playwright.local-app.config.ts
@@ -50,8 +50,8 @@ Note: during `M6-01`, the first Playwright attempt through `rtk proxy` failed be
 
 ## Docs Memory Decision
 
-Updated `docs/ARCHITECTURE.md` because offline skill finder lite behavior, local RPC coverage, and browser draft export are now durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope and local-only privacy rules did not change.
+No `docs/` update needed for the latest tracker refresh. Durable architecture/product/privacy facts did not change; only task ordering and handoff state changed.
 
 ## Scope Reminder
 
-Do not start learning, privacy controls, or Phase 2 online work until one blocked MVP task is explicitly unblocked and marked `ready`.
+Do not start learning, privacy controls, or Phase 2 online work before clearing the new localhost stabilization tasks in order.

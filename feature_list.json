@@ -136,6 +136,46 @@
       "evidence": "2026-05-21: Added `src/local-app/skill-finder-lite.ts` for deterministic offline skill triage/template generation, wired local `/api/rpc` `triageSkills` + `generateSkillContent`, updated dashboard/Skill Finder localhost UI to keep catalog disabled offline and export draft `SKILL.md` files through browser download, and expanded API + Playwright coverage. Verified with `rtk proxy npx vitest run src/local-app/skill-finder-lite.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`, and `npx playwright test --config=playwright.local-app.config.ts`. Initial Playwright attempt via `rtk proxy` failed before test code on Chromium launch with `SIGTRAP`/`kill EPERM`; direct retry passed."
     },
     {
+      "id": "M6-02",
+      "phase": "MVP Localhost Stabilization",
+      "name": "Replace localhost unknown_rpc_method crashes with explicit unsupported states",
+      "description": "Detect localhost runtime and show supported/offline placeholders for unported pages instead of raw RPC errors.",
+      "dependencies": ["M6-01"],
+      "status": "ready",
+      "verification": "Playwright smoke covers unsupported-state rendering for localhost-only gaps.",
+      "evidence": ""
+    },
+    {
+      "id": "M6-03",
+      "phase": "MVP Localhost Stabilization",
+      "name": "Wire local image gallery RPC",
+      "description": "Expose `getImageGallery` and `getSessionImages` from the local server so Coding Moments works in localhost mode.",
+      "dependencies": ["M6-02"],
+      "status": "blocked",
+      "verification": "API tests plus Playwright Coding Moments smoke on localhost.",
+      "evidence": ""
+    },
+    {
+      "id": "M6-04",
+      "phase": "MVP Localhost Stabilization",
+      "name": "Wire localhost parser coverage diagnostics",
+      "description": "Expose `getParserCoverage` and `getParserPreview` so Anti-Patterns DSL reference works offline in localhost mode.",
+      "dependencies": ["M6-03"],
+      "status": "blocked",
+      "verification": "API tests plus Playwright coverage/preview flow on localhost.",
+      "evidence": ""
+    },
+    {
+      "id": "M6-05",
+      "phase": "MVP Localhost Stabilization",
+      "name": "Expand localhost Playwright smoke coverage",
+      "description": "Cover remaining supported localhost pages and unsupported fallbacks in Playwright, using the approved elevated Playwright command when needed.",
+      "dependencies": ["M6-04"],
+      "status": "blocked",
+      "verification": "Playwright localhost smoke covers all supported MVP pages and explicit fallback states.",
+      "evidence": ""
+    },
+    {
       "id": "M7-01",
       "phase": "MVP Learning Achievements",
       "name": "Wire local learning and achievements",

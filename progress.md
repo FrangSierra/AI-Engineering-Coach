@@ -80,6 +80,11 @@
 - Verification note: first Playwright attempt through `rtk proxy` failed before test code on Chromium launch (`SIGTRAP` / `kill EPERM`); direct retry with the same config passed.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because offline skill finder lite behavior, local RPC coverage, and browser draft export are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and local-only privacy rules were unchanged.
 - Next task: no `ready` tasks remain. Human needs to unblock `M7-01` or `M8-01` before the next implementation run.
+- Current task: tracker debt refresh for localhost gaps found after recent runs.
+- Updated `feature_list.json` to insert localhost stabilization debt ahead of blocked MVP features: unsupported-state handling for `unknown_rpc_method`, Coding Moments RPC wiring, parser coverage/preview RPC wiring, and expanded localhost Playwright smoke coverage.
+- Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. This change only reprioritized machine-readable task tracking and handoff state; durable product/architecture/privacy docs were unchanged.
+- Next task: `M6-02` replace localhost `unknown_rpc_method` crashes with explicit unsupported states.
 
 ## Working Notes
 
