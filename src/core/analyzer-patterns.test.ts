@@ -221,6 +221,7 @@ describe('PatternsAnalyzer', () => {
       expect(groups).toContain('session-hygiene');
       expect(groups).toContain('code-review');
       expect(groups).toContain('tool-mastery');
+      expect(groups).toContain('context-management');
     });
 
     it('handles empty sessions', () => {

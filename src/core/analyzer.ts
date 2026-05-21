@@ -73,17 +73,11 @@ export class Analyzer {
     return result;
   }
 
-  private addPatterns(target: AntiPatternData, patterns: AntiPatternData['patterns']): void {
-    if (patterns.length === 0) return;
-    target.patterns.push(...patterns);
-    target.totalOccurrences += patterns.reduce((sum, pattern) => sum + pattern.occurrences, 0);
-  }
-
-  private addPatternsSafely(target: AntiPatternData, read: () => AntiPatternData['patterns']): void {
+  private readPatternsSafely(read: () => AntiPatternData['patterns']): AntiPatternData['patterns'] {
     try {
-      this.addPatterns(target, read());
+      return read();
     } catch {
-      return;
+      return [];
     }
   }
 
@@ -216,10 +210,11 @@ export class Analyzer {
   getProjectOverview(f?: DateFilter): ProjectOverviewData { return this.patterns.getProjectOverview(f); }
   getAntiPatterns(f?: DateFilter): AntiPatternData {
     if (!f && this.cache.has('getAntiPatterns')) return this.cache.get('getAntiPatterns') as AntiPatternData;
-    const data = this.patterns.getAntiPatterns(f);
-    this.addPatternsSafely(data, () => this.getConfigHealth(f).contextAntiPatterns);
-    this.addPatternsSafely(data, () => this.getContextManagement(f).antiPatterns);
-    return data;
+    const additionalPatterns = [
+      ...this.readPatternsSafely(() => this.getConfigHealth(f).contextAntiPatterns),
+      ...this.readPatternsSafely(() => this.getContextManagement(f).antiPatterns),
+    ];
+    return this.patterns.getAntiPatterns(f, additionalPatterns);
   }
 
   getWorkflowOptimization(f?: DateFilter): WorkflowOptimizationData { return this.workflows.getWorkflowOptimization(f); }

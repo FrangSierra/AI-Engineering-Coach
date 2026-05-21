@@ -211,10 +211,37 @@ export class ConfigAnalyzer extends AnalyzerBase {
     return deduped;
   }
 
-  private computeWorkspaceActivity(_f?: DateFilter): Map<string, { sessionCount: number; requestCount: number; lastTimestamp: number | null; lastDate: string | null; harness: string }> {
+  private computeWorkspaceActivity(f?: DateFilter): Map<string, { sessionCount: number; requestCount: number; lastTimestamp: number | null; lastDate: string | null; harness: string }> {
     const map = new Map<string, { sessionCount: number; requestCount: number; lastTimestamp: number | null; lastDate: string | null; harness: string }>();
 
-    for (const s of this.sessions) {
+    if (f?.fromDate || f?.toDate) {
+      const sessionIdsByWorkspace = new Map<string, Set<string>>();
+      for (const request of this.filter(f)) {
+        const session = this.requestSessionMap.get(request);
+        if (!session) continue;
+        const wsId = session.workspaceId;
+        let entry = map.get(wsId);
+        if (!entry) {
+          entry = { sessionCount: 0, requestCount: 0, lastTimestamp: null, lastDate: null, harness: session.harness };
+          map.set(wsId, entry);
+          sessionIdsByWorkspace.set(wsId, new Set());
+        }
+        sessionIdsByWorkspace.get(wsId)!.add(session.sessionId);
+        entry.requestCount++;
+        const ts = request.timestamp;
+        if (ts != null && (entry.lastTimestamp == null || ts > entry.lastTimestamp)) {
+          entry.lastTimestamp = ts;
+          entry.lastDate = toDateStr(ts);
+        }
+      }
+      for (const [wsId, sessionIds] of sessionIdsByWorkspace) {
+        const entry = map.get(wsId);
+        if (entry) entry.sessionCount = sessionIds.size;
+      }
+      return map;
+    }
+
+    for (const s of this.filteredSessions(f)) {
       const wsId = s.workspaceId;
       let entry = map.get(wsId);
       if (!entry) {

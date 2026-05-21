@@ -231,8 +231,18 @@
       "name": "Fix score model consistency",
       "description": "Unify or explicitly label score models so context-derived anti-patterns, Context Health, Anti-Patterns, dashboard identity score, and future aggregate uploads cannot disagree silently.",
       "dependencies": ["M8-02"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests prove context/config findings affect visible scores or are explicitly not scored; filtered config-health activity respects date/harness filters; Playwright verifies localhost score/copy behavior.",
+      "evidence": "2026-05-21: Merged config-health and context-management anti-patterns before score-card calculation, added `context-management` as a scored practice group and weekly score series, and made date-filtered Config Health workspace activity count matching requests/sessions instead of all-time activity. Verified with `npx vitest run src/core/analyzer.test.ts src/core/analyzer-patterns.test.ts src/core/analyzer-config.test.ts src/core/antipatterns-e2e.test.ts`, `npx vitest run src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and JSON validation."
+    },
+    {
+      "id": "M8-04",
+      "phase": "MVP Privacy Safety",
+      "name": "Harden redacted export identifiers",
+      "description": "Alias session, request, and workspace identifiers in redacted exports so raw local log handles cannot carry into future upload previews.",
+      "dependencies": ["M8-03"],
+      "status": "ready",
+      "verification": "Privacy export tests assert raw session IDs, request IDs, workspace identifiers, paths, names, prompts, responses, timestamps, code snippets, TODO snapshots, and custom instructions are absent.",
       "evidence": ""
     },
     {
@@ -240,7 +250,7 @@
       "phase": "Phase 2 Online",
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
-      "dependencies": ["M8-03"],
+      "dependencies": ["M8-04"],
       "status": "blocked",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""

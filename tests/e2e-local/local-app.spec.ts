@@ -226,6 +226,8 @@ test('localhost app serves reused primary pages from local data', async ({ page 
     'privacy',
   ]);
   await expect(page.locator('#content')).toContainText('Requests');
+  await expect(page.locator('#content')).toContainText('Dashboard vibes sampled across 5 dimensions');
+  await expect(page.locator('#content')).toContainText('Context Management');
 
   await page.locator('[data-page="timeline"]').click();
   await expect(page.locator('#content')).toContainText('Timeline');
@@ -251,6 +253,7 @@ test('localhost app serves reused primary pages from local data', async ({ page 
 
   await page.locator('[data-page="anti-patterns"]').click();
   await expect(page.locator('#content')).toContainText('Anti-Patterns');
+  await expect(page.locator('.ap-score-card[data-group="context-management"]')).toContainText('Context Management');
   await page.locator('.ap-tab[data-tab="rules"]').click();
   await expect(page.locator('#content')).toContainText('Rules');
   await expect(page.locator('#content')).toContainText('Built-in');

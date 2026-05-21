@@ -398,13 +398,13 @@ describe('Anti-Patterns E2E', () => {
       expect(Array.isArray(result.weeklyScores.series)).toBe(true);
     });
 
-    it('groupScores cover all 4 practice groups', () => {
+    it('groupScores cover all practice groups', () => {
       const { sessions } = buildRichDataset();
       const a = buildAnalyzer(sessions);
       const result = a.getAntiPatterns();
 
       const groups = result.groupScores.map(g => g.group).sort();
-      expect(groups).toEqual(['code-review', 'prompt-quality', 'session-hygiene', 'tool-mastery']);
+      expect(groups).toEqual(['code-review', 'context-management', 'prompt-quality', 'session-hygiene', 'tool-mastery']);
     });
 
     it('group scores are between 0 and 100', () => {
@@ -486,7 +486,7 @@ describe('Anti-Patterns E2E', () => {
       const result = a.getAntiPatterns();
 
       const seriesGroups = result.weeklyScores.series.map(s => s.group).sort();
-      expect(seriesGroups).toEqual(['code-review', 'prompt-quality', 'session-hygiene', 'tool-mastery']);
+      expect(seriesGroups).toEqual(['code-review', 'context-management', 'prompt-quality', 'session-hygiene', 'tool-mastery']);
     });
   });
 

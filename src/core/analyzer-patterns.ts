@@ -5,7 +5,7 @@
 
 /* Recommendations + anti-pattern detection analytics */
 
-import { Session, SessionRequest, DateFilter, RecommendationResult, AntiPatternData, PracticeGroup, GroupScore, ProjectOverviewData, ProjectOverviewItem } from './types';
+import { Session, SessionRequest, DateFilter, RecommendationResult, AntiPatternData, PracticeGroup, GroupScore, ProjectOverviewData, ProjectOverviewItem, AntiPattern } from './types';
 import { toDateStr, normalizeModel, modelMultiplier } from './helpers';
 import { LONG_SESSION_REQS } from './constants';
 import { AnalyzerBase } from './analyzer-base';
@@ -239,7 +239,7 @@ export class PatternsAnalyzer extends AnalyzerBase {
   /** Public access to filtered sessions (for rule editor). */
   getFilteredSessions(f?: DateFilter): Session[] { return this.filteredSessions(f); }
 
-  getAntiPatterns(f?: DateFilter): AntiPatternData {
+  getAntiPatterns(f?: DateFilter, additionalPatterns: AntiPattern[] = []): AntiPatternData {
     const reqs = this.filter(f);
     const sessions = this.filteredSessions(f);
 
@@ -260,12 +260,15 @@ export class PatternsAnalyzer extends AnalyzerBase {
     });
 
     const skipIdeDetectors = !!(f?.harness && !f.harness.startsWith('Local Agent') && f.harness !== 'Xcode');
-    const patterns = runDetectors(enrichedReqs, sessions, skipIdeDetectors);
+    const patterns = [
+      ...runDetectors(enrichedReqs, sessions, skipIdeDetectors),
+      ...additionalPatterns,
+    ];
     return this.buildAntiPatternResult(patterns, reqs, skipIdeDetectors);
   }
 
   private buildAntiPatternResult(patterns: import('./types').AntiPattern[], reqs: SessionRequest[], skipIdeDetectors: boolean): AntiPatternData {
-    const groupOrder: Record<string, number> = { 'prompt-quality': 0, 'session-hygiene': 1, 'code-review': 2, 'tool-mastery': 3 };
+    const groupOrder: Record<string, number> = { 'prompt-quality': 0, 'session-hygiene': 1, 'code-review': 2, 'tool-mastery': 3, 'context-management': 4 };
     patterns.sort((a, b) => (groupOrder[a.group] ?? 9) - (groupOrder[b.group] ?? 9) || b.occurrences - a.occurrences);
 
     const weeklyTrend = computeWeeklyTrend(reqs);
@@ -274,7 +277,7 @@ export class PatternsAnalyzer extends AnalyzerBase {
 
     // Compute per-group health scores (0-100)
     // Score = 100 minus a penalty per detected pattern, scaled by severity and capped per-pattern
-    const allGroups: PracticeGroup[] = ['prompt-quality', 'session-hygiene', 'code-review', 'tool-mastery'];
+    const allGroups: PracticeGroup[] = ['prompt-quality', 'session-hygiene', 'code-review', 'tool-mastery', 'context-management'];
     const sevPenalty: Record<string, number> = { high: 12, medium: 7, low: 3 };
 
     // Count how many possible detectors exist per group (for baseline)

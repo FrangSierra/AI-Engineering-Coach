@@ -153,6 +153,15 @@
 - Verification passed for docs/state scope: `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`, `rtk bash -n scripts/init.sh`, and `rtk proxy npx cspell --no-must-find-files docs/pre-phase-2-audit.md session-handoff.md`. Audit command `rtk npm run check` passed typecheck then failed during lint at the known `src/core/public-api.test.ts:136` `@typescript-eslint/unbound-method` issue.
 - Tracker decision: set `M8-02` to done, added `M8-03` as the next ready task, and kept `P2-01` blocked until `M8-03` fixes score model consistency.
 - Next task: `M8-03` fix score model consistency before any Phase 2 online work.
+- Current task: `M8-03` fix score model consistency.
+- Completed `M8-03`: merged config-health and context-management anti-patterns into the anti-pattern scorer before group score calculation, added `context-management` to visible group scores and weekly score series, and made date-filtered Config Health workspace activity count matching requests/sessions instead of all-time activity.
+- Added regression coverage in `src/core/analyzer.test.ts`, `src/core/analyzer-config.test.ts`, `src/core/analyzer-patterns.test.ts`, `src/core/antipatterns-e2e.test.ts`, and `tests/e2e-local/local-app.spec.ts` for scored appended findings, filtered config activity, and localhost visible 5-dimension score copy.
+- Verification passed: `npx vitest run src/core/analyzer.test.ts src/core/analyzer-patterns.test.ts src/core/analyzer-config.test.ts src/core/antipatterns-e2e.test.ts`; `npx vitest run src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because the durable score model contract and Config Health filter behavior changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope and privacy rules did not change.
+- Tracker decision: set `M8-03` to done, added `M8-04` as the next ready pre-Phase-2 privacy task from the audit, and kept `P2-01` blocked until raw export identifiers are aliased.
+- Verification note: `npm run check` remains known blocked by the pre-existing lint error in `src/core/public-api.test.ts:136`; this task used the matched verification gate above.
+- Documentation spell-check note: `npx cspell --no-must-find-files docs/ARCHITECTURE.md progress.md session-handoff.md` was attempted after state updates and failed on existing project vocabulary (`ollama`, `lmstudio`, `reprioritized`, `unported`, `Graphify`); it was not used as the task completion gate.
+- Next task: `M8-04` harden redacted export identifiers.
 
 ## Working Notes
 

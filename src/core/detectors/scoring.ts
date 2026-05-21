@@ -72,7 +72,7 @@ export function computeWeeklyTrend(reqs: SessionRequest[]): { labels: string[]; 
 }
 
 export function computeWeeklyScores(reqs: SessionRequest[]): { labels: string[]; series: { group: PracticeGroup; scores: number[] }[] } {
-  const allGroups: PracticeGroup[] = ['prompt-quality', 'session-hygiene', 'code-review', 'tool-mastery'];
+  const allGroups: PracticeGroup[] = ['prompt-quality', 'session-hygiene', 'code-review', 'tool-mastery', 'context-management'];
   const weekReqs = new Map<string, SessionRequest[]>();
 
   for (const r of reqs) {

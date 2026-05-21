@@ -404,6 +404,41 @@ describe('ConfigAnalyzer', () => {
     expect(result.contextProvisionByHarness['VS Code'].totalRequests).toBe(1);
   });
 
+  it('uses only matching request activity for date-filtered workspace health', () => {
+    const oldTs = new Date('2026-01-01T10:00:00Z').getTime();
+    const recentTs = new Date('2026-01-05T10:00:00Z').getTime();
+    const oldRequests = makeRequests(45, index => ({
+      requestId: `old-${index}`,
+      timestamp: oldTs + index * 1000,
+    }));
+    const recentRequests = makeRequests(55, index => ({
+      requestId: `recent-${index}`,
+      timestamp: recentTs + index * 1000,
+    }));
+
+    const result = makeAnalyzer(
+      [
+        makeSession({
+          workspaceId: 'ws-1',
+          workspaceName: 'DateFiltered',
+          requestCount: 100,
+          creationDate: oldTs,
+          lastMessageDate: recentTs + 54_000,
+          requests: [...oldRequests, ...recentRequests],
+        }),
+      ],
+      [makeWorkspace({ id: 'ws-1', name: 'DateFiltered', path: '/fake/root/ws-1' })],
+    ).getConfigHealth({ fromDate: '2026-01-05' });
+
+    expect(result.workspaces).toHaveLength(1);
+    expect(result.workspaces[0]).toMatchObject({
+      workspaceId: 'ws-1',
+      requestCount: 55,
+      sessionCount: 1,
+      lastActivity: recentTs + 54_000,
+    });
+  });
+
   it('computes agentic readiness signals from workspace config presence', () => {
     scanConfigFilesMock.mockReturnValue([
       makeConfigFile({ kind: 'instruction' }),

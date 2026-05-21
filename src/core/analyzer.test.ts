@@ -279,6 +279,57 @@ describe('Analyzer', () => {
       const megaFiltered = filtered.patterns.find(p => p.id === 'mega-sessions');
       expect(megaFiltered?.occurrences ?? 0).toBe(0);
     }, 15000);
+
+    it('scores appended config-health anti-patterns in group cards', () => {
+      const ts = new Date(2026, 0, 2, 10, 0, 0).getTime();
+      const requests = Array.from({ length: 50 }, (_, i) => makeRequest({
+        requestId: `low-context-${i}`,
+        timestamp: ts + i * 1000,
+        messageLength: 80,
+      }));
+      const a = new Analyzer([
+        makeSession({ sessionId: 'low-context-session', harness: 'Codex', creationDate: ts, lastMessageDate: ts + 49_000, requestCount: 50, requests }),
+      ]);
+
+      const result = a.getAntiPatterns();
+      const pattern = result.patterns.find(p => p.id === 'low-context-provision-codex');
+      const toolPatterns = result.patterns.filter(p => p.group === 'tool-mastery');
+      const toolScore = result.groupScores.find(g => g.group === 'tool-mastery');
+
+      expect(pattern).toBeDefined();
+      expect(toolScore?.patternCount).toBe(toolPatterns.length);
+      expect(toolScore?.score).toBeLessThan(100);
+    });
+
+    it('scores appended context-management anti-patterns in their own group', () => {
+      const ts = new Date(2026, 0, 2, 10, 0, 0).getTime();
+      const requests = Array.from({ length: 4 }, (_, i) => makeRequest({
+        requestId: `compaction-${i}`,
+        timestamp: ts + i * 1000,
+        messageLength: 80,
+        compaction: {
+          mode: 'full',
+          numRounds: 10,
+          numRoundsSinceLastSummarization: 10,
+          contextLengthBefore: 120_000,
+          durationMs: 1000,
+          model: 'gpt-5',
+          outcome: 'success',
+        },
+      }));
+      const a = new Analyzer([
+        makeSession({ sessionId: 'compaction-session', creationDate: ts, lastMessageDate: ts + 3_000, requests }),
+      ]);
+
+      const result = a.getAntiPatterns();
+      const pattern = result.patterns.find(p => p.id === 'compaction-storm');
+      const contextPatterns = result.patterns.filter(p => p.group === 'context-management');
+      const contextScore = result.groupScores.find(g => g.group === 'context-management');
+
+      expect(pattern).toBeDefined();
+      expect(contextScore?.patternCount).toBe(contextPatterns.length);
+      expect(contextScore?.score).toBeLessThan(100);
+    });
   });
 
   describe('filter by workspace + harness combined', () => {
