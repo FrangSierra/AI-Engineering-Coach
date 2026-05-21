@@ -221,8 +221,18 @@
       "name": "Run pre-Phase-2 product and code audit",
       "description": "Use GPT-5.5 at high reasoning for a full repo review covering code quality, bugs, UX debt, architecture risk, privacy gaps, verification holes, keep/drop/add recommendations, explicit Phase 2 opportunity proposals, and score-model consistency checks such as Context Health vs Anti-Patterns/dashboard mismatches.",
       "dependencies": ["M8-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Audit report captures prioritized findings, improvement list, bugs, keep-vs-drop recommendations, Phase 2 candidate ideas with follow-up tasks, and explicit review of score-model consistency where different surfaces can disagree or mislead users.",
+      "evidence": "2026-05-21: Added `docs/pre-phase-2-audit.md` with prioritized findings, keep/drop/add recommendations, Phase 2 opportunities, and follow-up tasks. Highest blocker: context-derived anti-patterns are appended after score calculation, so dashboard, Anti-Patterns, and Context Health can disagree silently. Verified docs/state with JSON validation, shell syntax, and targeted cspell for the new audit/handoff docs. Audit command `rtk npm run check` passed typecheck then failed at the known lint issue `src/core/public-api.test.ts:136`."
+    },
+    {
+      "id": "M8-03",
+      "phase": "MVP Release Audit",
+      "name": "Fix score model consistency",
+      "description": "Unify or explicitly label score models so context-derived anti-patterns, Context Health, Anti-Patterns, dashboard identity score, and future aggregate uploads cannot disagree silently.",
+      "dependencies": ["M8-02"],
+      "status": "ready",
+      "verification": "Unit tests prove context/config findings affect visible scores or are explicitly not scored; filtered config-health activity respects date/harness filters; Playwright verifies localhost score/copy behavior.",
       "evidence": ""
     },
     {
@@ -230,7 +240,7 @@
       "phase": "Phase 2 Online",
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
-      "dependencies": ["M8-02"],
+      "dependencies": ["M8-03"],
       "status": "blocked",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""

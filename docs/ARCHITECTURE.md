@@ -130,4 +130,4 @@ Completed porting groundwork:
 - Local privacy controls now expose `GET /api/privacy/inventory`, `GET/POST /api/privacy/settings`, and `GET /api/privacy/export`. The browser Privacy page shows offline/read/write inventory, persists the full-prompt persistence preference under `~/.ai-engineer-coach/settings.json`, calls `POST /api/cache/clear`, and downloads a redacted local export that removes prompt/response text, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions.
 
 Next architectural step:
-- run the pre-Phase-2 product/code audit for `M8-02` before starting any Phase 2 online work.
+- fix the `M8-03` score-model consistency blocker before starting any Phase 2 online work. The `M8-02` audit found that context-derived anti-patterns can be appended after practice score calculation, so dashboard, Anti-Patterns, and Context Health surfaces can disagree silently.

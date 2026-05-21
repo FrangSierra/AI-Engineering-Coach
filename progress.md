@@ -145,6 +145,14 @@
 - Tracker refinement: expanded `M8-02` audit scope so the pre-Phase-2 review must explicitly check score-model consistency across surfaces, including cases where Context Health can be very low while Anti-Patterns/dashboard scores remain high or misleading.
 - Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. This was a tracker/handoff scope refinement for the future audit, not a product or architecture change.
+- Current task: `M8-02` run the pre-Phase-2 product and code audit.
+- Completed `M8-02`: added `docs/pre-phase-2-audit.md` covering prioritized bugs/risks, UX and verification debt, keep/drop/add recommendations, Phase 2 opportunity proposals, and follow-up tasks.
+- Main audit finding: context/config-derived anti-patterns are appended after score calculation, and `context-management` is not part of `groupScores`, so dashboard identity, Anti-Patterns score cards, and Context Health can disagree silently.
+- Additional audit findings: config-health workspace activity ignores date/harness filters, redacted exports preserve raw session/request IDs, localhost Playwright smoke is too broad, and repo-wide `npm run check` is still not green.
+- Docs-memory decision: added durable audit report at `docs/pre-phase-2-audit.md` and updated `docs/ARCHITECTURE.md` next step because the pre-Phase-2 architectural blocker changed from "run audit" to "fix score model consistency." No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product/privacy contracts did not change in this task.
+- Verification passed for docs/state scope: `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`, `rtk bash -n scripts/init.sh`, and `rtk proxy npx cspell --no-must-find-files docs/pre-phase-2-audit.md session-handoff.md`. Audit command `rtk npm run check` passed typecheck then failed during lint at the known `src/core/public-api.test.ts:136` `@typescript-eslint/unbound-method` issue.
+- Tracker decision: set `M8-02` to done, added `M8-03` as the next ready task, and kept `P2-01` blocked until `M8-03` fixes score model consistency.
+- Next task: `M8-03` fix score model consistency before any Phase 2 online work.
 
 ## Working Notes
 
