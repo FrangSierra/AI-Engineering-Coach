@@ -68,9 +68,38 @@ function makeFixtureCore(): CorePublicApi {
         result: {
           sessions: [
             makeSession({
+              sessionId: 'skill-sess-1',
               requests: [
-                makeRequest(),
-                makeRequest({ requestId: 'req-2', timestamp: Date.UTC(2026, 0, 3, 11) }),
+                makeRequest({
+                  requestId: 'req-1',
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+                makeRequest({
+                  requestId: 'req-2',
+                  timestamp: Date.UTC(2026, 0, 3, 11),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+              ],
+            }),
+            makeSession({
+              sessionId: 'skill-sess-2',
+              creationDate: Date.UTC(2026, 0, 4, 9),
+              lastMessageDate: Date.UTC(2026, 0, 4, 11),
+              requests: [
+                makeRequest({
+                  requestId: 'req-3',
+                  timestamp: Date.UTC(2026, 0, 4, 10),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+                makeRequest({
+                  requestId: 'req-4',
+                  timestamp: Date.UTC(2026, 0, 4, 11),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
               ],
             }),
           ],
@@ -164,5 +193,19 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('#playground-expr').fill('messageLength >= 24');
   await page.locator('#playground-run').click();
   await expect(page.locator('#playground-results')).toContainText('Matched');
-  await expect(page.locator('#playground-results')).toContainText('2');
+  await expect(page.locator('#playground-results')).toContainText('4');
+
+  await page.locator('[data-page="skills"]').click();
+  await expect(page.locator('#content')).toContainText('Skill Finder');
+  await expect(page.locator('#catalogResults')).toContainText('catalog recommendations disabled');
+  await page.locator('#analyzeBtn').click();
+  await expect(page.locator('#customResults')).toContainText('Package coach extension');
+  await expect(page.locator('#customResults')).toContainText('reusable skill');
+  await page.getByRole('button', { name: 'Preview Draft' }).click();
+  await expect(page.locator('.sk-preview-details')).toContainText('SKILL.md');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export Draft' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toContain('package-coach-extension');
+  await expect(page.locator('#customResults')).toContainText('Draft downloaded as');
 });

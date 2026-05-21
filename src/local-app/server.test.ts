@@ -90,6 +90,66 @@ function makeFixtureCore(): CorePublicApi {
   };
 }
 
+function makeSkillFinderCore(): CorePublicApi {
+  const core = createCorePublicApi();
+  return {
+    ...core,
+    parser: {
+      ...core.parser,
+      clearCache: vi.fn(),
+      findLogsDirs: () => ['/fixture/logs'],
+      parseAllLogsAsyncDetailed: async () => ({
+        result: {
+          sessions: [
+            makeSession({
+              sessionId: 'skill-sess-1',
+              creationDate: Date.UTC(2026, 0, 5, 9),
+              lastMessageDate: Date.UTC(2026, 0, 5, 10),
+              requests: [
+                makeRequest({
+                  requestId: 'skill-req-1',
+                  timestamp: Date.UTC(2026, 0, 5, 9, 0),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+                makeRequest({
+                  requestId: 'skill-req-2',
+                  timestamp: Date.UTC(2026, 0, 5, 9, 30),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+              ],
+            }),
+            makeSession({
+              sessionId: 'skill-sess-2',
+              creationDate: Date.UTC(2026, 0, 6, 9),
+              lastMessageDate: Date.UTC(2026, 0, 6, 10),
+              requests: [
+                makeRequest({
+                  requestId: 'skill-req-3',
+                  timestamp: Date.UTC(2026, 0, 6, 9, 0),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+                makeRequest({
+                  requestId: 'skill-req-4',
+                  timestamp: Date.UTC(2026, 0, 6, 9, 30),
+                  messageText: 'Package coach extension build workflow',
+                  messageLength: 38,
+                }),
+              ],
+            }),
+          ],
+          editLocIndex: new Map(),
+          workspaces: new Map([['ws-1', { id: 'ws-1', name: 'coach-fixture', path: process.cwd() }]]),
+          sessionSourceIndex: new Map(),
+        },
+        dirMetas: {},
+      }),
+    },
+  };
+}
+
 describe('local server', () => {
   it('serves GET /api/health for local readiness checks', async () => {
     const response = await routeLocalRequest('GET', '/api/health');
@@ -333,6 +393,62 @@ describe('local server', () => {
       workspaceId: 'ws-1',
       overallGrade: expect.any(String),
       summary: expect.stringContaining('Local static review'),
+    });
+  });
+
+  it('serves offline skill finder triage and draft generation RPCs', async () => {
+    const app = createLocalApp({
+      core: makeSkillFinderCore(),
+      now: () => Date.UTC(2026, 0, 6, 12),
+    });
+
+    await app.routeLocalRequest('POST', '/api/reload');
+
+    const workflows = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getWorkflowOptimization',
+      params: {},
+    }));
+    expect(workflows.statusCode).toBe(200);
+    const workflowData = JSON.parse(workflows.body).data;
+    expect(workflowData.clusters.length).toBeGreaterThan(0);
+
+    const triage = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'triageSkills',
+      params: {
+        clusters: workflowData.clusters.map((cluster: Record<string, unknown>) => ({
+          id: cluster.id,
+          label: cluster.label,
+          occurrences: cluster.occurrences,
+          sessions: cluster.sessions,
+          cancelRate: cluster.cancelRate,
+          avgCorrectionTurns: cluster.avgCorrectionTurns,
+          examples: cluster.examples,
+        })),
+      },
+    }));
+    expect(triage.statusCode).toBe(200);
+    const triageData = JSON.parse(triage.body).data;
+    expect(triageData.triaged[0]).toMatchObject({
+      verdict: 'strong',
+      suggestedSkillName: expect.stringContaining('Package'),
+    });
+
+    const cluster = workflowData.clusters[0];
+    const draft = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'generateSkillContent',
+      params: {
+        label: triageData.triaged[0].suggestedSkillName,
+        pattern: cluster.label,
+        occurrences: cluster.occurrences,
+        sessions: cluster.sessions,
+        examples: cluster.examples,
+        skillDraft: cluster.skillDraft,
+      },
+    }));
+    expect(draft.statusCode).toBe(200);
+    expect(JSON.parse(draft.body).data).toMatchObject({
+      filename: expect.stringContaining('/SKILL.md'),
+      content: expect.stringContaining('## Guidelines'),
     });
   });
 

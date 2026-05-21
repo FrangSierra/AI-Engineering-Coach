@@ -73,6 +73,13 @@
 - Debug note: an ad hoc `npx tsx` inspection command tried to fetch `tsx` from npm and failed because network access is unavailable; it was not part of task verification and did not affect product code.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because local RPC coverage, offline rule generation behavior, and static context review are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and local-only read/write rules were unchanged.
 - Next task: `M6-01` add offline skill finder lite.
+- Current task: `M6-01` add offline skill finder lite.
+- Completed `M6-01`: added `src/local-app/skill-finder-lite.ts` for deterministic repeated-prompt triage and template-based `SKILL.md` draft generation, wired local `/api/rpc` `triageSkills` and `generateSkillContent`, updated localhost dashboard/Skill Finder flows to keep community catalog disabled offline, and exported drafts through browser download instead of VS Code install flows.
+- Added focused coverage in `src/local-app/skill-finder-lite.test.ts`, `src/local-app/server.test.ts`, and `tests/e2e-local/local-app.spec.ts` for offline skill scoring, draft generation, and browser export.
+- Verification passed: `rtk proxy npx vitest run src/local-app/skill-finder-lite.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`; `npx playwright test --config=playwright.local-app.config.ts`.
+- Verification note: first Playwright attempt through `rtk proxy` failed before test code on Chromium launch (`SIGTRAP` / `kill EPERM`); direct retry with the same config passed.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because offline skill finder lite behavior, local RPC coverage, and browser draft export are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because MVP scope and local-only privacy rules were unchanged.
+- Next task: no `ready` tasks remain. Human needs to unblock `M7-01` or `M8-01` before the next implementation run.
 
 ## Working Notes
 

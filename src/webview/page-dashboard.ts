@@ -7,7 +7,7 @@
 
 import { DateFilter, DailyActivity, PRACTICE_GROUPS, AntiPatternData, WorkflowOptimizationData, SkillTriageResult, CatalogDiscoverResult, CatalogTriageResult, GroupScore, CodeProductionData } from '../core/types';
 import { FF_TOKEN_REPORTING_ENABLED } from '../core/constants';
-import { rpc, rpcAllSettled, createChart, formatNum, COLORS, PALETTE, harnessColor, destroyChartById, scoreColor, scoreLabel } from './shared';
+import { rpc, rpcAllSettled, createChart, formatNum, COLORS, PALETTE, harnessColor, destroyChartById, scoreColor, scoreLabel, isBrowserRuntime } from './shared';
 import { html, render, CanvasEl, ScoreRing, PctBadge } from './render';
 import { setSkillCache, getSkillCache } from './skill-cache';
 
@@ -366,6 +366,7 @@ function renderSkillResults(
 async function loadDashSkills(currentFilter: DateFilter): Promise<void> {
   const contentEl = document.getElementById('dashSkillContent');
   if (!contentEl) return;
+  const localApp = isBrowserRuntime();
 
   render(html`<div style="text-align:center;padding:8px;">
     <div class="loading-spinner" style="width:24px;height:24px;margin:0 auto 8px;"></div>
@@ -380,7 +381,7 @@ async function loadDashSkills(currentFilter: DateFilter): Promise<void> {
     let catalogMatches: import('../core/types').CatalogItem[] = [];
 
     if (clusters.length > 0) {
-      contentEl.querySelector('p')!.textContent = 'AI triage in progress...';
+      contentEl.querySelector('p')!.textContent = localApp ? 'Local skill scoring in progress...' : 'AI triage in progress...';
       const top = clusters.slice(0, 20);
       const topClusters = top.map(c => ({
         id: c.id, label: c.label, occurrences: c.occurrences,
@@ -390,29 +391,27 @@ async function loadDashSkills(currentFilter: DateFilter): Promise<void> {
         examples: c.examples.slice(0, 5),
       }));
 
-      // Run custom triage and catalog discovery in parallel
-      const [triageResult, catResult] = await Promise.all([
-        rpc<SkillTriageResult>('triageSkills', { clusters: topClusters } as Record<string, unknown>).catch(() => null),
-        rpc<CatalogDiscoverResult>('discoverCatalog', {} as Record<string, unknown>).catch(() => null),
-      ]);
+      const triageResult = await rpc<SkillTriageResult>('triageSkills', { clusters: topClusters } as Record<string, unknown>).catch(() => null);
 
       if (triageResult) {
         triagedResults = (triageResult.triaged || []).filter(t => t.verdict === 'strong');
       }
 
-      // Triage catalog if available
-      if (catResult?.items && catResult.items.length > 0) {
-        contentEl.querySelector('p')!.textContent = 'Matching community catalog...';
-        try {
-          const triaged = await rpc<CatalogTriageResult>('triageCatalog', {
-            items: catResult.items,
-            clusters: topClusters.map(c => ({
-              label: c.label, occurrences: c.occurrences,
-              workspaces: c.workspaces, examples: c.examples.slice(0, 3),
-            })),
-          } as Record<string, unknown>);
-          catalogMatches = triaged.items || [];
-        } catch { /* catalog triage failed */ }
+      if (!localApp) {
+        const catResult = await rpc<CatalogDiscoverResult>('discoverCatalog', {} as Record<string, unknown>).catch(() => null);
+        if (catResult?.items && catResult.items.length > 0) {
+          contentEl.querySelector('p')!.textContent = 'Matching community catalog...';
+          try {
+            const triaged = await rpc<CatalogTriageResult>('triageCatalog', {
+              items: catResult.items,
+              clusters: topClusters.map(c => ({
+                label: c.label, occurrences: c.occurrences,
+                workspaces: c.workspaces, examples: c.examples.slice(0, 3),
+              })),
+            } as Record<string, unknown>);
+            catalogMatches = triaged.items || [];
+          } catch { /* catalog triage failed */ }
+        }
       }
     }
 

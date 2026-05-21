@@ -131,9 +131,9 @@
       "name": "Add offline skill finder lite",
       "description": "Detect repeated prompt clusters locally and generate skill drafts from templates.",
       "dependencies": ["M5-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests with fixtures plus Playwright draft preview/export flow.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added `src/local-app/skill-finder-lite.ts` for deterministic offline skill triage/template generation, wired local `/api/rpc` `triageSkills` + `generateSkillContent`, updated dashboard/Skill Finder localhost UI to keep catalog disabled offline and export draft `SKILL.md` files through browser download, and expanded API + Playwright coverage. Verified with `rtk proxy npx vitest run src/local-app/skill-finder-lite.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`, and `npx playwright test --config=playwright.local-app.config.ts`. Initial Playwright attempt via `rtk proxy` failed before test code on Chromium launch with `SIGTRAP`/`kill EPERM`; direct retry passed."
     },
     {
       "id": "M7-01",

@@ -38,6 +38,10 @@ function resolveAcquireVsCodeApi(): AcquireVsCodeApi | null {
   return typeof globalScope.acquireVsCodeApi === 'function' ? globalScope.acquireVsCodeApi : null;
 }
 
+export function isBrowserRuntime(): boolean {
+  return resolveAcquireVsCodeApi() === null;
+}
+
 export function createMemoryAppClient(initialState: unknown = null): AppClient {
   let state = initialState;
   return {

@@ -27,6 +27,7 @@ import { checkPipelineTrigger, executePipeline, parsePipeline, resolveInheritanc
 import { approve as approveTrust, getDefaultTrustStore, getPending } from '../core/rule-trust';
 import type { ContextReviewFinding, ContextReviewResult, WorkspaceConfigHealth } from '../core/types';
 import type { DateFilter, Session, SessionRequest } from '../core/types';
+import { generateSkillTemplate, triageSkillClusters, type OfflineSkillCluster } from './skill-finder-lite';
 
 export interface LocalResponse {
   statusCode: number;
@@ -193,6 +194,10 @@ function isString(value: unknown): value is string {
 
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+function getStringArray(value: unknown, limit = 5): string[] {
+  return Array.isArray(value) ? value.filter(isString).slice(0, limit) : [];
 }
 
 function validateDateFilter(value: unknown): DateFilter | undefined {
@@ -651,6 +656,24 @@ function dataExplorerDetail(analyzer: Analyzer, params: unknown): unknown {
   return { field, count: values.length };
 }
 
+function offlineSkillClusters(params: unknown): OfflineSkillCluster[] {
+  if (!isRecord(params) || !Array.isArray(params.clusters)) {
+    return [];
+  }
+  return params.clusters.slice(0, 50).map((cluster, index) => {
+    const entry = isRecord(cluster) ? cluster : {};
+    return {
+      id: isString(entry.id) ? entry.id : `wf-${index}`,
+      label: isString(entry.label) ? entry.label : '',
+      occurrences: isNumber(entry.occurrences) ? entry.occurrences : 0,
+      sessions: isNumber(entry.sessions) ? entry.sessions : 0,
+      cancelRate: isNumber(entry.cancelRate) ? entry.cancelRate : 0,
+      avgCorrectionTurns: isNumber(entry.avgCorrectionTurns) ? entry.avgCorrectionTurns : 0,
+      examples: getStringArray(entry.examples),
+    };
+  }).filter(cluster => cluster.label);
+}
+
 async function rpcData(method: string, analyzer: Analyzer, payload: Record<string, unknown>, params: unknown, core: CorePublicApi): Promise<unknown> {
   const filter = validateDateFilter(params);
   switch (method) {
@@ -667,6 +690,16 @@ async function rpcData(method: string, analyzer: Analyzer, payload: Record<strin
     case 'getCalendarActivity': return analyzer.getCalendarActivity(filter);
     case 'getProjectOverview': return analyzer.getProjectOverview(filter);
     case 'getWorkflowOptimization': return analyzer.getWorkflowOptimization(filter);
+    case 'triageSkills': return triageSkillClusters(offlineSkillClusters(params));
+    case 'generateSkillContent':
+      return generateSkillTemplate({
+        label: isRecord(params) && isString(params.label) ? params.label : 'Skill',
+        pattern: isRecord(params) && isString(params.pattern) ? params.pattern : '',
+        occurrences: isRecord(params) && isNumber(params.occurrences) ? params.occurrences : 0,
+        sessions: isRecord(params) && isNumber(params.sessions) ? params.sessions : 0,
+        examples: isRecord(params) ? getStringArray(params.examples) : [],
+        skillDraft: isRecord(params) && isString(params.skillDraft) ? params.skillDraft : '',
+      });
     case 'getConfigHealth': return analyzer.getConfigHealth(filter);
     case 'getContextManagement': return analyzer.getContextManagement(
       isRecord(params) && isRecord(params.filter) ? validateDateFilter(params.filter) : filter,

@@ -6,7 +6,7 @@
 /* Shared webview utilities -- RPC, DOM helpers, Chart.js setup */
 
 import { getAppClient } from './app-client';
-export { createMemoryAppClient, createVsCodeAppClient, getAppClient, resetAppClient, setAppClient, type AppClient, type AppClientMessage } from './app-client';
+export { createMemoryAppClient, createVsCodeAppClient, getAppClient, isBrowserRuntime, resetAppClient, setAppClient, type AppClient, type AppClientMessage } from './app-client';
 
 /**
  * Send a typed RPC call. Pass the expected result type as the generic, e.g.

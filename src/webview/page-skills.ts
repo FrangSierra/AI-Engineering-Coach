@@ -3,15 +3,16 @@
  *  Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-/* Skills page -- AI triage for skill opportunities + community catalog discovery */
+/* Skills page -- repeated-prompt skill opportunities + optional catalog discovery */
 
 import { DateFilter, WorkflowCluster, WorkflowOptimizationData, SkillTriageResult, TriagedCluster, CatalogItem, CatalogDiscoverResult, CatalogTriageResult } from '../core/types';
-import { rpc, COLORS } from './shared';
+import { rpc, COLORS, isBrowserRuntime } from './shared';
 import { html, render } from './render';
 import { consumeNavHint, updateNavBadge } from './app';
 import { getSkillCache, setSkillCache } from './skill-cache';
 
 const CATALOG_BASE = 'https://awesome-copilot.github.com';
+const LOCAL_APP = isBrowserRuntime();
 
 /** Set of cluster IDs the user has dismissed in this session */
 const dismissed = new Set<string>();
@@ -23,6 +24,24 @@ let lastResultsEl: HTMLElement | null = null;
 
 /** Current page-level filter for cache scoping */
 let activeFilter: DateFilter = {};
+
+function downloadSkillDraft(filename: string, content: string): string {
+  const downloadName = filename.replaceAll(/[\\/]+/g, '-');
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = downloadName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  return downloadName;
+}
+
+function renderOfflineCatalog(container: HTMLElement): void {
+  render(html`<p class="sk-empty">Community catalog is disabled in offline localhost MVP.</p>`, container);
+}
 
 export async function renderSkills(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
   activeFilter = currentFilter;
@@ -37,7 +56,9 @@ export async function renderSkills(container: HTMLElement, currentFilter: DateFi
   render(html`
     <div class="sk-header">
       <h1>Skill Finder</h1>
-      <p class="sk-subtitle">Analyze your repeated prompts to discover custom skill opportunities and matching community skills.</p>
+      <p class="sk-subtitle">${LOCAL_APP
+        ? 'Analyze repeated prompts locally, preview draft SKILL.md files, and export them without network access.'
+        : 'Analyze your repeated prompts to discover custom skill opportunities and matching community skills.'}</p>
     </div>
 
     <div class="sk-toolbar">
@@ -77,13 +98,17 @@ export async function renderSkills(container: HTMLElement, currentFilter: DateFi
 
     <section class="sk-section" id="catalogSection">
       <h2 class="sk-section-title">Community Skills & Agents</h2>
-      <p class="sk-section-desc">
-        Matching picks from${' '}
-        <a href="${CATALOG_BASE}/" target="_blank">awesome-copilot</a>
-        ${' '}based on your repeated activities.
-      </p>
+      ${LOCAL_APP
+        ? html`<p class="sk-section-desc">Community catalog is disabled in offline localhost MVP.</p>`
+        : html`<p class="sk-section-desc">
+            Matching picks from${' '}
+            <a href="${CATALOG_BASE}/" target="_blank">awesome-copilot</a>
+            ${' '}based on your repeated activities.
+          </p>`}
       <div id="catalogResults">
-        <p class="sk-empty">Run the analysis to get personalized community recommendations.</p>
+        <p class="sk-empty">${LOCAL_APP
+          ? 'Offline mode keeps catalog recommendations disabled.'
+          : 'Run the analysis to get personalized community recommendations.'}</p>
       </div>
     </section>
   `, container);
@@ -129,7 +154,11 @@ function renderCachedResults(clusters: WorkflowCluster[], triaged: TriagedCluste
   if (catalogMatches.length > 0) {
     renderCatalogList(catalogEl, catalogMatches, catalogMatches.length);
   } else {
-    render(html`<p class="sk-empty">No community matches from dashboard scan. Click Analyze to re-run with full catalog.</p>`, catalogEl);
+    if (LOCAL_APP) {
+      renderOfflineCatalog(catalogEl);
+    } else {
+      render(html`<p class="sk-empty">No community matches from dashboard scan. Click Analyze to re-run with full catalog.</p>`, catalogEl);
+    }
   }
 
   updateNavBadge('badge-skills', strong.length + catalogMatches.length);
@@ -153,7 +182,11 @@ async function runAnalysis(): Promise<void> {
   btn.textContent = 'Analyzing...';
   statusEl.textContent = '';
   render(html`<p class="sk-loading">Scanning for repeated prompts...</p>`, customEl);
-  render(html`<p class="sk-loading">Loading community catalog...</p>`, catalogEl);
+  if (LOCAL_APP) {
+    renderOfflineCatalog(catalogEl);
+  } else {
+    render(html`<p class="sk-loading">Loading community catalog...</p>`, catalogEl);
+  }
   dismissed.clear();
 
   // Build filter
@@ -173,13 +206,18 @@ async function runAnalysis(): Promise<void> {
 
     if (clusters.length === 0) {
       render(html`<p class="sk-empty">No repeated patterns found. Try extending the lookback period or selecting a different workspace.</p>`, customEl);
-      render(html`<p class="sk-empty">No patterns to match against.</p>`, catalogEl);
+      if (LOCAL_APP) {
+        renderOfflineCatalog(catalogEl);
+      } else {
+        render(html`<p class="sk-empty">No patterns to match against.</p>`, catalogEl);
+      }
       return;
     }
 
-    // Send top 20 most repeated clusters with full examples to AI
     const top20 = clusters.slice(0, 20);
-    statusEl.textContent = `Found ${clusters.length} patterns \u2014 sending top ${top20.length} to AI triage...`;
+    statusEl.textContent = LOCAL_APP
+      ? `Found ${clusters.length} patterns \u2014 scoring top ${top20.length} locally...`
+      : `Found ${clusters.length} patterns \u2014 sending top ${top20.length} to AI triage...`;
 
     const result = await rpc<SkillTriageResult>('triageSkills', {
       clusters: top20.map(c => ({
@@ -212,8 +250,7 @@ async function runAnalysis(): Promise<void> {
     btn.textContent = 'Analyze';
   }
 
-  // Load community catalog after custom analysis and write to shared cache
-  const catalogMatches = await loadCatalog(catalogEl, clusters, workspaceName);
+  const catalogMatches = LOCAL_APP ? [] : await loadCatalog(catalogEl, clusters, workspaceName);
   setSkillCache({ clusters, triaged: lastTriaged, catalogMatches, timestamp: Date.now() }, activeFilter);
   updateNavBadge('badge-skills', lastTriaged.length + catalogMatches.length);
 }
@@ -236,7 +273,7 @@ function renderTriageResults(container: HTMLElement, triaged: TriagedCluster[], 
       <div class="sk-card" data-idx="${i}" data-id="${t.id}">
         <div class="sk-card-header">
           <span class="sk-rank">${i + 1}</span>
-          <div class="sk-card-title">${t.suggestedSkillName || t.label}</div>
+          <div class="sk-card-title">${cluster?.label || t.suggestedSkillName || t.label}</div>
           <button class="sk-btn-dismiss" data-dismiss-id="${t.id}" title="Dismiss">\u00d7</button>
         </div>
         <div class="sk-card-body">
@@ -249,7 +286,7 @@ function renderTriageResults(container: HTMLElement, triaged: TriagedCluster[], 
             </div>
             ${cluster.examples.length > 0 ? html`<div class="sk-card-examples">${cluster.examples.slice(0, 3).map(ex => html`<div class="sk-card-example">${ex.length > 120 ? ex.slice(0, 117) + '...' : ex}</div>`)}</div>` : null}
             <div class="sk-card-actions">
-              <button class="sk-btn sk-btn-install" data-cluster-idx="${i}">Install Skill</button>
+              <button class="sk-btn sk-btn-install" data-cluster-idx="${i}">${LOCAL_APP ? 'Preview Draft' : 'Install Skill'}</button>
               <div class="sk-card-preview" data-cluster-idx="${i}"></div>
             </div>` : null}
         </div>
@@ -287,7 +324,7 @@ function renderTriageResults(container: HTMLElement, triaged: TriagedCluster[], 
                 <summary>Preview: ${res.filename}</summary>
                 <pre class="sk-preview-code">${res.content}</pre>
                 <div class="sk-preview-actions">
-                  <button class="sk-btn sk-btn-confirm">Save & Install</button>
+                  <button class="sk-btn sk-btn-confirm">${LOCAL_APP ? 'Export Draft' : 'Save & Install'}</button>
                   <button class="sk-btn sk-btn-secondary sk-btn-cancel">Cancel</button>
                 </div>
               </details>`, previewEl);
@@ -295,12 +332,19 @@ function renderTriageResults(container: HTMLElement, triaged: TriagedCluster[], 
             previewEl.querySelector<HTMLElement>('.sk-btn-confirm')?.addEventListener('click', () => {
               void (async () => {
                 try {
-                  await rpc<{ ok: boolean }>('installSkill', { filename: res.filename, content: res.content } as Record<string, unknown>);
-                  el.textContent = 'Installed';
-                  el.classList.add('sk-btn-done');
-                  render(html`<span class="sk-installed-msg">Skill installed to ~/.agents/skills/</span>`, previewEl);
+                  if (LOCAL_APP) {
+                    const downloaded = downloadSkillDraft(res.filename, res.content);
+                    el.textContent = 'Exported';
+                    el.classList.add('sk-btn-done');
+                    render(html`<span class="sk-installed-msg">Draft downloaded as ${downloaded}</span>`, previewEl);
+                  } else {
+                    await rpc<{ ok: boolean }>('installSkill', { filename: res.filename, content: res.content } as Record<string, unknown>);
+                    el.textContent = 'Installed';
+                    el.classList.add('sk-btn-done');
+                    render(html`<span class="sk-installed-msg">Skill installed to ~/.agents/skills/</span>`, previewEl);
+                  }
                 } catch (err: unknown) {
-                  const msg = err instanceof Error ? err.message : 'Install failed';
+                  const msg = err instanceof Error ? err.message : LOCAL_APP ? 'Export failed' : 'Install failed';
                   render(html`<span class="sk-error">${msg}</span>`, previewEl);
                 }
               })();
@@ -309,14 +353,14 @@ function renderTriageResults(container: HTMLElement, triaged: TriagedCluster[], 
             previewEl.querySelector<HTMLElement>('.sk-btn-cancel')?.addEventListener('click', () => {
               render(null, previewEl);
               el.disabled = false;
-              el.textContent = 'Install Skill';
+              el.textContent = LOCAL_APP ? 'Preview Draft' : 'Install Skill';
             });
           }
 
           el.textContent = 'Review Below';
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Generation failed';
-          el.textContent = 'Install Skill';
+          el.textContent = LOCAL_APP ? 'Preview Draft' : 'Install Skill';
           el.disabled = false;
           const previewEl = el.parentElement?.querySelector<HTMLElement>('.sk-card-preview');
           if (previewEl) render(html`<span class="sk-error">${msg}</span>`, previewEl);
