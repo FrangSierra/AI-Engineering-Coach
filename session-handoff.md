@@ -6,7 +6,7 @@ Harness setup, documentation memory rules, VS Code coupling map, core public API
 
 ## Current Task
 
-`M6-01` Add offline skill finder lite is done. Tracker now includes localhost stabilization debt ahead of blocked MVP features.
+`M6-01` Add offline skill finder lite is done. Tracker now includes localhost stabilization debt ahead of blocked MVP features, including explicit prerequisites for unblocking `M7-01`.
 
 ## Next Exact Step
 
@@ -19,6 +19,11 @@ Start by detecting browser localhost runtime in the remaining unported pages (`i
 No implementation blocker for `M6-02`.
 
 Later MVP blockers still remain: `M7-01` and `M8-01` are marked `blocked`, but localhost stabilization debt now sits ahead of them.
+
+Direct unblock path for `M7-01` after `M6-02`:
+1. `M6-06` wire localhost analytics primitives for Level Up.
+2. `M6-07` add offline learning content generators.
+3. Then start `M7-01` itself.
 
 Known repo-wide verification gap: `npm run check` still fails during lint on a pre-existing `@typescript-eslint/unbound-method` error in `src/core/public-api.test.ts:136`. The `M4-01` task verification passed.
 
@@ -50,7 +55,7 @@ Note: during `M6-01`, the first Playwright attempt through `rtk proxy` failed be
 
 ## Docs Memory Decision
 
-No `docs/` update needed for the latest tracker refresh. Durable architecture/product/privacy facts did not change; only task ordering and handoff state changed.
+No `docs/` update needed for the latest tracker refreshes. Durable architecture/product/privacy facts did not change; only task ordering, dependencies, and handoff state changed.
 
 ## Scope Reminder
 

@@ -85,6 +85,11 @@
 - Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. This change only reprioritized machine-readable task tracking and handoff state; durable product/architecture/privacy docs were unchanged.
 - Next task: `M6-02` replace localhost `unknown_rpc_method` crashes with explicit unsupported states.
+- Current task: expand tracker with explicit prerequisites to unblock `M7-01`.
+- Updated `feature_list.json` again to add Level Up prerequisites ahead of `M7-01`: localhost analytics primitives (`getFlowState`, `getHourlyDistribution`, `getConsumption`, `getWorkspaceDeps`) and offline learning content generators for quizzes/resources/code review/did-you-know. `M7-01` now depends on `M6-07` in addition to `M4-01`.
+- Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. This was a tracker-only dependency/order refinement; durable product and architecture docs did not change.
+- Next task: `M6-02` still remains the first `ready` localhost stabilization step.
 
 ## Working Notes
 

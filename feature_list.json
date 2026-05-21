@@ -176,11 +176,31 @@
       "evidence": ""
     },
     {
+      "id": "M6-06",
+      "phase": "MVP Localhost Stabilization",
+      "name": "Wire localhost analytics primitives for Level Up",
+      "description": "Expose `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps` so Learning and Achievements can load offline in localhost mode.",
+      "dependencies": ["M6-02"],
+      "status": "blocked",
+      "verification": "API tests plus Playwright smoke for Learning/Achievements shell loading on localhost.",
+      "evidence": ""
+    },
+    {
+      "id": "M6-07",
+      "phase": "MVP Localhost Stabilization",
+      "name": "Add offline learning content generators",
+      "description": "Replace VS Code/cloud-backed learning generators with deterministic local quiz, resource, code-review, and did-you-know outputs or explicit offline-safe fallbacks.",
+      "dependencies": ["M6-06"],
+      "status": "blocked",
+      "verification": "Unit tests for local generator outputs plus Playwright Learning tab interactions on localhost.",
+      "evidence": ""
+    },
+    {
       "id": "M7-01",
       "phase": "MVP Learning Achievements",
       "name": "Wire local learning and achievements",
       "description": "Persist XP, streaks, achievements, and template quizzes locally.",
-      "dependencies": ["M4-01"],
+      "dependencies": ["M4-01", "M6-07"],
       "status": "blocked",
       "verification": "Unit tests for scoring plus Playwright achievements page.",
       "evidence": ""
