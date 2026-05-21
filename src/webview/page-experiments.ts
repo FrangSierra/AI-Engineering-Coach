@@ -6,7 +6,8 @@
 /* Level Up: tabbed page for learning, achievements, SDLC, and sharing */
 
 import { DateFilter } from '../core/types';
-import { rpc, getViewState, mergeViewState } from './shared';
+import { getViewState, isBrowserRuntime, mergeViewState, rpc } from './shared';
+import { renderLocalhostUnsupportedState } from './localhost-unsupported';
 import { html, render, type ComponentChildren } from './render';
 import { SVG } from './svg-icons';
 import { renderAchievements } from './page-achievements';
@@ -69,6 +70,25 @@ const LAB_TABS: { id: string; label: string; icon: ComponentChildren; experiment
   { id: 'sdlc',         label: 'SDLC',         icon: SVG.refresh,  experiment: 'sdlc',           badgeId: 'lu-badge-sdlc',         render: renderSdlc },
   { id: 'share',        label: 'Share',        icon: SVG.share,    experiment: 'shareCard',      render: renderShareCard },
 ];
+
+const LOCALHOST_TAB_FALLBACKS: Record<string, { title: string; detail: string }> = {
+  learning: {
+    title: 'Learning tab not available on localhost yet',
+    detail: 'Localhost app still needs offline quiz, tips, resource, flow, and dependency RPC wiring before Learning can run without raw RPC failures.',
+  },
+  achievements: {
+    title: 'Achievements tab not available on localhost yet',
+    detail: 'Achievement charts still depend on localhost analytics primitives that are not exposed in this MVP step.',
+  },
+  sdlc: {
+    title: 'SDLC tab not available on localhost yet',
+    detail: 'Localhost app does not expose SDLC tool-analysis RPC data yet.',
+  },
+  share: {
+    title: 'Share tab not available on localhost yet',
+    detail: 'Share card still depends on Level Up analytics that are not wired in localhost mode.',
+  },
+};
 
 /** Read current feature state from client-backed view state — all enabled by default. */
 export function getExperiments(): Record<ExperimentKey, boolean> {
@@ -138,6 +158,14 @@ export async function renderLevelUp(container: HTMLElement, filter: DateFilter):
 
     if (isEnabled) {
       render(null, tabContent);
+      const localhostFallback = isBrowserRuntime() ? LOCALHOST_TAB_FALLBACKS[tabId] : undefined;
+      if (localhostFallback) {
+        renderLocalhostUnsupportedState(tabContent, {
+          ...localhostFallback,
+          note: 'This tab now fails closed with an explicit placeholder instead of surfacing raw unsupported RPC errors.',
+        });
+        return;
+      }
       await tab.render(tabContent, filter);
     } else {
       const exp = EXPERIMENTS.find(e => e.key === tab.experiment)!;

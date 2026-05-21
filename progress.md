@@ -90,6 +90,12 @@
 - Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. This was a tracker-only dependency/order refinement; durable product and architecture docs did not change.
 - Next task: `M6-02` still remains the first `ready` localhost stabilization step.
+- Current task: `M6-02` replace localhost `unknown_rpc_method` crashes with explicit unsupported states.
+- Completed `M6-02`: added shared localhost unsupported-state UI for Coding Moments, Level Up tabs, and DSL parser coverage so the browser app renders clear placeholders instead of bubbling raw unsupported RPC errors.
+- Expanded localhost Playwright smoke coverage to assert the new unsupported placeholders for image gallery, all Level Up tabs, and DSL parser coverage.
+- Verification passed: `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because current localhost behavior for still-unported pages changed in a durable, contributor-relevant way. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy rules did not change.
+- Next task: `M6-03` wire local image gallery RPC. `M6-06` is also unblocked, but `M6-03` remains the earliest `ready` task.
 
 ## Working Notes
 

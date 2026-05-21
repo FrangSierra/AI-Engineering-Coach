@@ -117,6 +117,7 @@ Completed porting groundwork:
 - Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
 - Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.
 - Browser local UI loads the reused webview bundle from `dist/webview/`, asks the local app to reload parsed data on startup, then uses the browser `AppClient` to target local endpoints.
+- Remaining localhost gaps for Coding Moments, Level Up, and DSL parser-coverage diagnostics now fail closed with explicit unsupported placeholders instead of surfacing raw `unknown_rpc_method` errors.
 
 Next architectural step:
-- unblock and add remaining MVP pages for learning/achievements and privacy controls without network or VS Code dependencies.
+- wire the remaining localhost gaps for Coding Moments, parser coverage diagnostics, Level Up analytics/generators, and privacy controls without network or VS Code dependencies.

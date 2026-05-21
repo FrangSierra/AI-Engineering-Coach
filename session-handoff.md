@@ -2,23 +2,23 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, and offline skill finder lite are complete for the offline-first port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, offline skill finder lite, and explicit localhost unsupported placeholders for still-unported pages are complete for the offline-first port.
 
 ## Current Task
 
-`M6-01` Add offline skill finder lite is done. Tracker now includes localhost stabilization debt ahead of blocked MVP features, including explicit prerequisites for unblocking `M7-01`.
+`M6-02` replace localhost `unknown_rpc_method` crashes with explicit unsupported states is done.
 
 ## Next Exact Step
 
-Begin `M6-02`: replace localhost `unknown_rpc_method` crashes with explicit unsupported states.
+Begin `M6-03`: wire local image gallery RPC.
 
-Start by detecting browser localhost runtime in the remaining unported pages (`image-gallery`, `level-up` tabs, parser coverage subviews), then render clear offline/unsupported placeholders instead of letting missing RPC handlers surface raw errors.
+Start by exposing `getImageGallery` and `getSessionImages` through `src/local-app/server.ts`, then replace the temporary localhost Coding Moments placeholder with the real page flow and add API + Playwright coverage for screenshot cards/session images.
 
 ## Blockers
 
-No implementation blocker for `M6-02`.
+No implementation blocker for `M6-03`.
 
-Later MVP blockers still remain: `M7-01` and `M8-01` are marked `blocked`, but localhost stabilization debt now sits ahead of them.
+`M6-06` is now also `ready`, but `M6-03` stays first by task order. Later MVP blockers still remain: `M7-01` and `M8-01` are marked `blocked`, with localhost stabilization debt still ahead of them.
 
 Direct unblock path for `M7-01` after `M6-02`:
 1. `M6-06` wire localhost analytics primitives for Level Up.
@@ -32,30 +32,23 @@ Known repo-wide verification gap: `npm run check` still fails during lint on a p
 Passed:
 
 ```bash
-node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
-rtk proxy npx vitest run src/local-app/skill-finder-lite.test.ts src/local-app/server.test.ts
-npx playwright test --config=playwright.local-app.config.ts
-npm run typecheck
-npm run build
-npx vitest run src/webview/app-client.test.ts src/local-app/server.test.ts
-npx vitest run src/local-app/server.test.ts src/core/rule-loader.test.ts
-npx playwright test --config=playwright.local-app.config.ts
+rtk npm run typecheck
+rtk npm run build
+rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
 ```
 
 Attempted:
 
 ```bash
 npm run check
-rtk proxy npx playwright test --config=playwright.local-app.config.ts
 ```
 
-Result: failed on pre-existing lint error in `src/core/public-api.test.ts:136`.
-
-Note: during `M6-01`, the first Playwright attempt through `rtk proxy` failed before test code on Chromium launch (`SIGTRAP` / `kill EPERM`), but direct retry with the same config passed.
+Result: still fails on pre-existing lint error in `src/core/public-api.test.ts:136`.
 
 ## Docs Memory Decision
 
-No `docs/` update needed for the latest tracker refreshes. Durable architecture/product/privacy facts did not change; only task ordering, dependencies, and handoff state changed.
+Updated `docs/ARCHITECTURE.md` because localhost behavior for still-unported pages now explicitly fails closed with placeholders instead of raw RPC errors. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
 
 ## Scope Reminder
 

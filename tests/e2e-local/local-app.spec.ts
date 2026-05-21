@@ -208,4 +208,23 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain('package-coach-extension');
   await expect(page.locator('#customResults')).toContainText('Draft downloaded as');
+
+  await page.locator('[data-page="image-gallery"]').click();
+  await expect(page.locator('.localhost-unsupported-state')).toContainText('Coding Moments not available on localhost yet');
+
+  await page.locator('[data-page="level-up"]').click();
+  await expect(page.locator('.localhost-unsupported-state')).toContainText('Learning tab not available on localhost yet');
+  await page.locator('.lab-tab[data-lab-tab="achievements"]').click();
+  await expect(page.locator('.localhost-unsupported-state')).toContainText('Achievements tab not available on localhost yet');
+  await page.locator('.lab-tab[data-lab-tab="sdlc"]').click();
+  await expect(page.locator('.localhost-unsupported-state')).toContainText('SDLC tab not available on localhost yet');
+  await page.locator('.lab-tab[data-lab-tab="share"]').click();
+  await expect(page.locator('.localhost-unsupported-state')).toContainText('Share tab not available on localhost yet');
+
+  await page.locator('[data-page="anti-patterns"]').click();
+  await page.locator('.ap-tab[data-tab="rules"]').click();
+  await page.locator('#rule-dsl-ref-btn').click();
+  await expect(page.locator('#rule-dsl-ref-modal')).toBeVisible();
+  await page.locator('.dsl-tab[data-tab="parser-coverage"]').click();
+  await expect(page.locator('#dsl-parser-coverage .localhost-unsupported-state')).toContainText('Parser coverage not available on localhost yet');
 });

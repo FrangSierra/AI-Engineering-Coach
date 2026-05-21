@@ -141,9 +141,9 @@
       "name": "Replace localhost unknown_rpc_method crashes with explicit unsupported states",
       "description": "Detect localhost runtime and show supported/offline placeholders for unported pages instead of raw RPC errors.",
       "dependencies": ["M6-01"],
-      "status": "ready",
+      "status": "done",
       "verification": "Playwright smoke covers unsupported-state rendering for localhost-only gaps.",
-      "evidence": ""
+      "evidence": "2026-05-21: Added shared localhost unsupported-state rendering for Coding Moments, Level Up tabs, and DSL parser coverage so the localhost UI fails closed instead of surfacing raw `unknown_rpc_method` errors. Verified with `rtk npm run typecheck`, `rtk npm run build`, and `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`."
     },
     {
       "id": "M6-03",
@@ -151,7 +151,7 @@
       "name": "Wire local image gallery RPC",
       "description": "Expose `getImageGallery` and `getSessionImages` from the local server so Coding Moments works in localhost mode.",
       "dependencies": ["M6-02"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "API tests plus Playwright Coding Moments smoke on localhost.",
       "evidence": ""
     },
@@ -181,7 +181,7 @@
       "name": "Wire localhost analytics primitives for Level Up",
       "description": "Expose `getFlowState`, `getHourlyDistribution`, `getConsumption`, and `getWorkspaceDeps` so Learning and Achievements can load offline in localhost mode.",
       "dependencies": ["M6-02"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "API tests plus Playwright smoke for Learning/Achievements shell loading on localhost.",
       "evidence": ""
     },
