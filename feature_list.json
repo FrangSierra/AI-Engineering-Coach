@@ -298,11 +298,41 @@
     {
       "id": "M8-10",
       "phase": "MVP Value Stabilization",
-      "name": "Run MVP trust and value pass",
-      "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
+      "name": "Add Token Economy data model",
+      "description": "Create the Token Economy ledger described in `docs/TOKEN_ECONOMY.md`, normalizing measured, tokenized, estimated, correlated, and unknown token metrics across supported local tools without requiring raw prompt persistence.",
       "dependencies": ["M8-09"],
       "status": "blocked",
-      "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile and harness-hardening recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
+      "verification": "Unit tests cover ledger entries for log-reported token counters, tokenizer-derived allowed text, missing-token logs, disabled full-prompt persistence, source/confidence labels, pricing assumptions, and privacy-safe export behavior.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-11",
+      "phase": "MVP Value Stabilization",
+      "name": "Add Token Economy savings estimators",
+      "description": "Compute token waste, savings, cost estimate, context headroom, repeated-prompt waste, retry waste, compression savings, skill savings, hardening ROI, and calls-saved estimates with explicit formulas and confidence labels.",
+      "dependencies": ["M8-10"],
+      "status": "blocked",
+      "verification": "Unit tests cover each estimator, before/after period comparisons, measured-vs-estimated labeling, missing baseline behavior, no fake precision, and no network pricing calls.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-12",
+      "phase": "MVP Value Stabilization",
+      "name": "Expose Token Economy dashboard",
+      "description": "Add a full Token Economy tab with score cards, trend charts, cost and savings graphics, top token sinks, top savings opportunities, tool/model/workspace filters, drilldowns, history, and confidence labels.",
+      "dependencies": ["M8-11"],
+      "status": "blocked",
+      "verification": "Playwright verifies the Token Economy tab, graphics, filters, drilldowns, missing-data states, measured/estimated labels, savings history, and local pricing controls. Unit tests cover any chart/detail projection helpers.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-13",
+      "phase": "MVP Value Stabilization",
+      "name": "Run MVP trust and value pass",
+      "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
+      "dependencies": ["M8-12"],
+      "status": "blocked",
+      "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile, harness-hardening, and Token Economy recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
       "evidence": ""
     },
     {
@@ -310,7 +340,7 @@
       "phase": "Phase 2 Online",
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
-      "dependencies": ["M8-10"],
+      "dependencies": ["M8-13"],
       "status": "blocked",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""

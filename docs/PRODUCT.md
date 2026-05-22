@@ -13,7 +13,7 @@ MVP includes:
 - offline mode by default,
 - configurable log paths,
 - local cache under `~/.ai-engineer-coach/`,
-- dashboard, timeline, output stats, patterns, anti-patterns, rule editor, rule playground, context health, skill finder lite, learning, achievements, and data explorer,
+- dashboard, timeline, output stats, token economy, patterns, anti-patterns, rule editor, rule playground, context health, skill finder lite, learning, achievements, and data explorer,
 - harness hardening feedback for instructions, repo-as-system-of-record, state continuity, verification, scope control, lifecycle, observability, tool safety, feedback promotion, and clean exit behavior,
 - privacy page showing what is read, written, cached, and never uploaded,
 - Playwright smoke coverage for each major page.
@@ -55,6 +55,7 @@ Phase 2 must never upload prompts, responses, file paths, repo names, workspace 
 - Cloud AI features can return later through explicit provider adapters.
 - Context scoring and recommendations must be tool-profile aware. The app can recommend Copilot files, Claude files, Codex instructions, agent files, skills, prompts, hooks, or hardening steps only when they match the user's selected or inferred tools. A Codex-only user should not lose score for missing Claude- or Copilot-specific files.
 - Harness hardening rules live in `docs/HARDENING_RULES.md` and should drive MVP recommendations, scoring explanations, and learning content where applicable.
+- Token Economy rules live in `docs/TOKEN_ECONOMY.md`. Token, savings, cost, and call-saved metrics must be labeled as measured, tokenized, estimated, correlated, or unknown so the UI never implies false precision.
 
 ## Documentation Expectations
 

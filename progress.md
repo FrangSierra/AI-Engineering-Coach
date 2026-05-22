@@ -196,6 +196,10 @@
 - Tracker update: added `M8-08` harness hardening rubric and `M8-09` Improve hardening surface. Renamed the final MVP trust/value pass to `M8-10` and blocked `P2-01` on `M8-10`, so release/Phase 2 cannot proceed until hardening rules are codified and visible in the product.
 - Docs-memory decision: added `docs/HARDENING_RULES.md` as the source of truth for adopted hardening rules and updated `docs/PRODUCT.md` because MVP scope now includes harness hardening feedback.
 - Next task remains `M8-05` add score history drilldowns; after that, complete `M8-06`, `M8-07`, `M8-08`, `M8-09`, then `M8-10`.
+- Current task: user requested a full Token Economy feature inspired by caveman/caveman-stats, focused on token usage, savings, call savings, cost, graphics, score cards, and drilldowns.
+- Tracker update: added `M8-10` Token Economy data model, `M8-11` savings estimators, and `M8-12` Token Economy dashboard. Renamed final MVP trust/value pass to `M8-13` and blocked `P2-01` on `M8-13`, so release/Phase 2 cannot proceed until Token Economy is implemented and audited.
+- Docs-memory decision: added `docs/TOKEN_ECONOMY.md` as the source of truth for Token Economy metrics, confidence labels, privacy rules, and implementation phases. Updated `docs/PRODUCT.md` because MVP scope now includes Token Economy.
+- Next task remains `M8-05` add score history drilldowns; after that, complete `M8-06` through `M8-13` before Phase 2.
 
 ## Working Notes
 
