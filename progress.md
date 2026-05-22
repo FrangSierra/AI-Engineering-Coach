@@ -232,6 +232,13 @@
 - Verification passed: `rtk proxy npx vitest run src/core/context-management.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because Context Management score semantics changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy behavior did not change.
 - Feature tracker decision: no `feature_list.json` status changed because this was a user-reported calibration bug outside the ready-task queue. Next ready task remains `M8-09`.
+- Current task: `M8-09` expose hardening feedback in Improve.
+- Completed `M8-09`: added a Context Health Hardening sub-tab that exposes the `harnessHardening` rubric with selected/inferred tool profile, current and previous-period score history, delta, next action, all 11 dimension scores, evidence, missing checks, and not-applicable checks.
+- Added localhost Playwright coverage for opening the hardening surface, inspecting dimension evidence/missing/not-applicable sections, seeing score history, and confirming the tool profile.
+- Verification passed: `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because the durable user-visible Improve/Context Health hardening surface and next architectural step changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy behavior were already current.
+- Tracker decision: set `M8-09` to done and unblocked `M8-10` as next ready task.
+- Next task: `M8-10` add Token Economy data model.
 
 ## Working Notes
 

@@ -282,6 +282,15 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('#ctxToolProfileHint')).toContainText('.github/copilot-instructions.md');
   await page.locator('#ctxScoreCard').click();
   await expect(page.locator('[data-score-drilldown="context-health-overall"]')).toContainText('Previous period');
+  await page.locator('#ctxSubTabHardening').click();
+  await expect(page.locator('#ctxHardeningSurface')).toContainText('Harness Hardening');
+  await expect(page.locator('#ctxHardeningProfile')).toContainText('Codex');
+  await expect(page.locator('[data-hardening-history="overall"]')).toContainText('Previous period');
+  await expect(page.locator('#ctxHardeningNextAction')).toContainText('Next action');
+  await expect(page.locator('.ctx-hardening-dimension')).toHaveCount(11);
+  await expect(page.locator('[data-hardening-dimension="instructions"]')).toContainText('Evidence');
+  await expect(page.locator('[data-hardening-dimension="instructions"]')).toContainText('Missing');
+  await expect(page.locator('[data-hardening-dimension="tool-safety"]')).toContainText('Not applicable');
   await page.locator('#ctxSubTabMgmt').click();
   await expect(page.locator('#content')).toContainText('Context Utilization Trend');
   await page.locator('#ctxMgmtScoreCard').click();

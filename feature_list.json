@@ -291,9 +291,9 @@
       "name": "Expose hardening feedback in Improve",
       "description": "Add an Improve hardening surface, preferably a dedicated Hardening tab if Context Health would become too dense, showing dimension scores, evidence, next action, not-applicable items, and score history.",
       "dependencies": ["M8-08"],
-      "status": "ready",
+      "status": "done",
       "verification": "Playwright verifies users can open the hardening surface, inspect each dimension's evidence and next action, see selected/inferred tool profile, and distinguish missing vs not-applicable checks. Unit tests cover any hardening history/detail calculations.",
-      "evidence": ""
+      "evidence": "2026-05-23: Added a Context Health Hardening sub-tab that exposes `harnessHardening` in Improve with selected/inferred tool profile, current/previous score history, delta, next action, 11 dimension cards, evidence, missing checks, and not-applicable checks. Verified with `npm run typecheck`, `npm run build`, `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and JSON validation."
     },
     {
       "id": "M8-10",
@@ -301,7 +301,7 @@
       "name": "Add Token Economy data model",
       "description": "Create the Token Economy ledger described in `docs/TOKEN_ECONOMY.md`, normalizing measured, tokenized, estimated, correlated, and unknown token metrics across supported local tools without requiring raw prompt persistence.",
       "dependencies": ["M8-09"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests cover ledger entries for log-reported token counters, tokenizer-derived allowed text, missing-token logs, disabled full-prompt persistence, source/confidence labels, pricing assumptions, and privacy-safe export behavior.",
       "evidence": ""
     },

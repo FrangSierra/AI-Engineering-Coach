@@ -5,7 +5,7 @@
 
 /* Context Health page renderer */
 
-import { DateFilter, ConfigHealthData, WorkspaceConfigHealth, ConfigFileInfo, ContextProvisionScore, HookCoverageInfo, AgenticReadinessScore, ContextReviewResult, ContextReviewFinding, ToolProfile } from '../core/types';
+import { DateFilter, ConfigHealthData, WorkspaceConfigHealth, ConfigFileInfo, ContextProvisionScore, HookCoverageInfo, AgenticReadinessScore, ContextReviewResult, ContextReviewFinding, ToolProfile, HardeningDimensionScore } from '../core/types';
 import { TOKEN_DATA_AVAILABLE_FROM } from '../core/constants';
 import { getToolProfileLabel, getToolProfileRecommendation } from '../core/tool-profile';
 import { rpc, COLORS, Chart, trackChart, destroyCharts, scoreColor } from './shared';
@@ -31,14 +31,17 @@ interface ContextProvisionDetailRow {
 let currentProvisionRows: ContextProvisionDetailRow[] = [];
 
 /** Track the active sub-tab so we can restore it on re-render */
-let activeSubTab: 'config-quality' | 'context-mgmt' = 'config-quality';
+type ContextHealthSubTab = 'config-quality' | 'context-mgmt' | 'hardening';
+
+let activeSubTab: ContextHealthSubTab = 'config-quality';
 
 /** Track active range (days back) per sub-tab. Default 30 = 1 month. 0 = all time.
  *  Kept independent so context-mgmt's range filter (which auto-hides ranges
  *  with no token data) doesn't override config-quality's selection. */
-const activeRangeDays: Record<'config-quality' | 'context-mgmt', number> = {
+const activeRangeDays: Record<ContextHealthSubTab, number> = {
   'config-quality': 30,
   'context-mgmt': 30,
+  'hardening': 30,
 };
 
 const ALL_RANGES: { days: number; label: string }[] = [
@@ -163,6 +166,7 @@ export async function renderConfigHealth(container: HTMLElement, currentFilter: 
     <div style=${tabBarStyle}>
       <button id="ctxSubTabConfig" class="ctx-sub-tab" data-tab="config-quality" style=${tabStyle(activeSubTab === 'config-quality')}>Context Quality</button>
       <button id="ctxSubTabMgmt" class="ctx-sub-tab" data-tab="context-mgmt" style=${tabStyle(activeSubTab === 'context-mgmt')}>Context Management</button>
+      <button id="ctxSubTabHardening" class="ctx-sub-tab" data-tab="hardening" style=${tabStyle(activeSubTab === 'hardening')}>Hardening</button>
     </div>
     <div class="cons-range-bar" id="ctxRangeBar" style="margin-top:12px;display:flex;align-items:center;gap:0;flex-wrap:wrap;">
       ${rangeButtons}
@@ -204,9 +208,129 @@ export async function renderConfigHealth(container: HTMLElement, currentFilter: 
 
   if (activeSubTab === 'context-mgmt') {
     await renderContextManagement(contentEl, effectiveFilter);
+  } else if (activeSubTab === 'hardening') {
+    await renderHardening(contentEl, effectiveFilter);
   } else {
     await renderConfigQuality(contentEl, effectiveFilter);
   }
+}
+
+async function renderHardening(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
+  const data = await rpc<ConfigHealthData>('getConfigHealth', currentFilter as Record<string, unknown>);
+  const comparable = buildComparablePeriodFilters(currentFilter);
+  const previousData = await rpc<ConfigHealthData>('getConfigHealth', comparable.previous as Record<string, unknown>);
+  const hardening = data.harnessHardening;
+  const previousScore = previousData.harnessHardening.score;
+  const delta = hardening.score - previousScore;
+  const deltaColor = delta > 0 ? COLORS.green : delta < 0 ? COLORS.red : COLORS.muted;
+  const scored = hardening.dimensions.filter(dimension => dimension.status === 'scored');
+  const notApplicable = hardening.dimensions.filter(dimension => dimension.status === 'not_applicable');
+  const missingCount = hardening.dimensions.reduce((sum, dimension) => sum + dimension.missing.length, 0);
+
+  render(html`
+    <div id="ctxHardeningSurface">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <div>
+          <h2 style="margin:0;">Harness Hardening</h2>
+          <div id="ctxHardeningProfile" style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+            Tool profile: <strong style="color:var(--text-primary, #c9d1d9);">${getToolProfileLabel(hardening.toolProfile.effective)}</strong>
+            (${hardening.toolProfile.source === 'selected' ? 'selected' : `inferred from ${hardening.toolProfile.inferredHarnesses.join(', ') || 'matching activity'}`})
+          </div>
+        </div>
+        <select id="ctxHardeningToolProfileFilter" style="padding:4px 8px;border-radius:6px;background:var(--card-bg, #161b22);border:1px solid var(--border-color, #30363d);color:var(--text-primary, #c9d1d9);font-size:12px;">
+          <option value="">Auto (${getToolProfileLabel(data.toolProfile.inferred)})</option>
+          ${(['codex', 'claude', 'copilot', 'opencode', 'mixed'] as ToolProfile[]).map(profile => html`<option value=${profile} selected=${currentFilter.toolProfile === profile || undefined}>${getToolProfileLabel(profile)}</option>`)}
+        </select>
+      </div>
+
+      <div class="stat-grid">
+        <${StatCard} label="Hardening Score" value=${`${hardening.score}/100`} accent=${scoreColor(hardening.score)} />
+        <${StatCard} label="Previous Period" value=${`${previousScore}/100`} accent=${scoreColor(previousScore)} />
+        <${StatCard} label="Delta" value=${`${delta > 0 ? '+' : ''}${delta} pts`} accent=${deltaColor} />
+        <${StatCard} label="Missing Checks" value=${String(missingCount)} accent=${missingCount > 0 ? COLORS.yellow : COLORS.green} />
+      </div>
+
+      <div data-hardening-history="overall" style="margin:12px 0 18px;padding:12px 14px;border-radius:8px;background:var(--card-bg, #161b22);border:1px solid var(--border-color, #30363d);">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Score history</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+          ${hardeningHistoryBar('Previous period', previousScore, comparable.previous.fromDate, comparable.previous.toDate)}
+          ${hardeningHistoryBar('Current period', hardening.score, comparable.current.fromDate, comparable.current.toDate)}
+        </div>
+      </div>
+
+      <div id="ctxHardeningNextAction" style="margin:12px 0 18px;padding:12px 14px;border-radius:8px;border-left:3px solid ${COLORS.blue};background:rgba(88,166,255,0.06);">
+        <div style="font-size:12px;font-weight:600;color:${COLORS.blue};margin-bottom:4px;">Next action</div>
+        <div style="font-size:13px;color:var(--text-primary, #c9d1d9);line-height:1.45;">${hardening.nextAction}</div>
+      </div>
+
+      <h3 style="margin-top:22px;">Hardening Dimensions</h3>
+      <p style="color:var(--text-muted);font-size:12px;margin:4px 0 12px;">Evidence, missing checks, and not-applicable items from docs/HARDENING_RULES.md.</p>
+      <div id="ctxHardeningDimensions" style="display:flex;flex-direction:column;gap:10px;">
+        ${hardening.dimensions.map(renderHardeningDimension)}
+      </div>
+      ${notApplicable.length > 0 ? html`
+        <div id="ctxHardeningNotApplicableSummary" style="margin-top:14px;padding:10px 12px;border-radius:8px;background:rgba(139,148,158,0.08);border:1px solid rgba(139,148,158,0.25);font-size:12px;color:var(--text-muted);">
+          ${notApplicable.length} dimension${notApplicable.length === 1 ? '' : 's'} marked not applicable for ${getToolProfileLabel(hardening.toolProfile.effective)}.
+        </div>` : null}
+      ${scored.length === 0 ? html`
+        <div style="text-align:center;padding:36px 20px;color:var(--text-muted);">No applicable hardening dimensions for the current filter.</div>` : null}
+    </div>
+  `, container);
+
+  document.getElementById('ctxHardeningToolProfileFilter')?.addEventListener('change', (e) => {
+    const value = (e.target as HTMLSelectElement).value as ToolProfile | '';
+    void renderHardening(container, { ...currentFilter, toolProfile: value || undefined });
+  });
+}
+
+function hardeningHistoryBar(label: string, score: number, fromDate: string, toDate: string): ComponentChildren {
+  return html`
+    <div>
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:4px;">
+        <span style="font-weight:600;">${label}</span>
+        <span style="color:${scoreColor(score)};font-weight:700;">${score}/100</span>
+      </div>
+      <div style="height:7px;border-radius:4px;background:var(--bg-secondary, #0d1117);overflow:hidden;">
+        <div style="width:${score}%;height:100%;background:${scoreColor(score)};border-radius:4px;"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${fromDate} to ${toDate}</div>
+    </div>`;
+}
+
+function renderHardeningDimension(dimension: HardeningDimensionScore): ComponentChildren {
+  const isNotApplicable = dimension.status === 'not_applicable';
+  const color = isNotApplicable ? COLORS.muted : scoreColor(dimension.score);
+  const bg = isNotApplicable ? 'rgba(139,148,158,0.08)' : dimension.score >= 70 ? 'rgba(63,185,80,0.06)' : dimension.score >= 40 ? 'rgba(210,153,34,0.06)' : 'rgba(248,81,73,0.06)';
+  const border = isNotApplicable ? 'rgba(139,148,158,0.24)' : `${color}55`;
+  return html`
+    <details class="ctx-hardening-dimension" data-hardening-dimension=${dimension.id} open=${dimension.missing.length > 0 || isNotApplicable || undefined} style="border:1px solid ${border};border-radius:8px;background:${bg};overflow:hidden;">
+      <summary style="display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;">
+        <span style="font-size:20px;font-weight:800;color:${color};min-width:46px;">${isNotApplicable ? 'N/A' : dimension.score}</span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-size:14px;font-weight:700;">${dimension.label}</span>
+          <span style="display:block;font-size:11px;color:var(--text-muted);margin-top:2px;">Weight ${dimension.weight} · ${dimension.missing.length} missing · ${dimension.notApplicable.length} not applicable</span>
+        </span>
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">${dimension.status.replace('_', ' ')}</span>
+      </summary>
+      <div style="padding:0 14px 14px;border-top:1px solid rgba(139,148,158,0.18);">
+        ${renderHardeningList('Evidence', dimension.evidence, COLORS.green, 'No evidence found for this dimension.')}
+        ${renderHardeningList('Missing', dimension.missing, COLORS.yellow, 'No missing checks.')}
+        ${renderHardeningList('Not applicable', dimension.notApplicable, COLORS.muted, 'No not-applicable checks.')}
+        <div style="margin-top:10px;padding:9px 10px;border-radius:6px;background:rgba(88,166,255,0.06);font-size:12px;line-height:1.45;">
+          <span style="font-weight:700;color:${COLORS.blue};">Next action:</span> ${dimension.nextAction}
+        </div>
+      </div>
+    </details>`;
+}
+
+function renderHardeningList(title: string, items: string[], color: string, emptyText: string): ComponentChildren {
+  return html`
+    <div style="margin-top:10px;">
+      <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:4px;">${title}</div>
+      ${items.length > 0
+        ? html`<ul style="margin:0;padding-left:18px;font-size:12px;line-height:1.45;color:var(--text-secondary, #c9d1d9);">${items.map(item => html`<li>${item}</li>`)}</ul>`
+        : html`<div style="font-size:12px;color:var(--text-muted);">${emptyText}</div>`}
+    </div>`;
 }
 
 async function renderConfigQuality(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
