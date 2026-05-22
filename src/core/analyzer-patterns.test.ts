@@ -98,6 +98,31 @@ describe('PatternsAnalyzer', () => {
       expect(ids).toContain('session-length');
     });
 
+    it('uses tool-neutral default recommendation copy', () => {
+      const now = Date.now();
+      const sessions = [
+        makeSession({
+          harness: 'Codex CLI',
+          requests: [
+            makeRequest({
+              timestamp: now,
+              agentName: 'codex',
+              agentMode: 'chat',
+              messageText: 'small fix',
+              referencedFiles: [],
+              variableKinds: {},
+            }),
+          ],
+          lastMessageDate: now,
+        }),
+      ];
+      const analyzer = createAnalyzer(sessions);
+      const result = analyzer.getRecommendations();
+      const rendered = result.flatMap(r => [r.finding, r.recommendation]).join('\n');
+      expect(rendered).not.toMatch(/\bCopilot\b/);
+      expect(rendered).not.toMatch(/\.github\//);
+    });
+
     it('gives high model diversity score for multiple models', () => {
       const now = Date.now();
       const requests = [

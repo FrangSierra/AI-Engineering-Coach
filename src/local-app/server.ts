@@ -540,7 +540,7 @@ function staticContextReview(workspace: WorkspaceConfigHealth): ContextReviewRes
       severity: 'critical',
       file: workspace.rootPath,
       finding: 'No context instruction files found for this workspace.',
-      suggestion: 'Add AGENTS.md, CLAUDE.md, or tool-specific instruction files with project conventions and verification steps.',
+      suggestion: 'Add the context entry point for this workspace tool profile with project conventions and verification steps.',
     });
   }
   for (const file of workspace.configFiles) {
@@ -629,7 +629,7 @@ function fallbackWorkspaceHealth(analyzer: Analyzer): WorkspaceConfigHealth[] {
       progressiveDisclosureScore: 0,
       instructionQualityScore: 0,
       hookCoverage: null,
-      suggestions: ['Add local context files so static context health can inspect project guidance.'],
+      suggestions: [`Add ${toolProfile === 'claude' ? 'CLAUDE.md' : toolProfile === 'copilot' ? '.github/copilot-instructions.md' : 'AGENTS.md'} so static context health can inspect project guidance.`],
       sessionCount: sessions.length,
       requestCount: requests.length,
       lastActivity: sessions.reduce<number | null>((latest, session) => {

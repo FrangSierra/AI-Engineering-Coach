@@ -267,6 +267,17 @@ describe('generateWorkspaceSuggestions', () => {
     ];
     const suggestions = generateWorkspaceSuggestions(files, null, buildToolProfileState('copilot', ['VS Code']));
     expect(suggestions.some(s => s.includes('600 lines'))).toBe(true);
+    expect(suggestions.some(s => s.includes('.github/instructions/*.instructions.md'))).toBe(true);
+  });
+
+  it('does not suggest GitHub-only splits for oversized Codex instructions', () => {
+    const files: ConfigFileInfo[] = [
+      { relativePath: 'AGENTS.md', kind: 'instruction', lines: 600, chars: 6000, isMarkdown: true, markdownIssues: [], sizeVerdict: 'oversized', lastModified: null },
+    ];
+    const suggestions = generateWorkspaceSuggestions(files, null, buildToolProfileState('codex', ['Codex']));
+    expect(suggestions.some(s => s.includes('600 lines'))).toBe(true);
+    expect(suggestions.some(s => s.includes('.github/'))).toBe(false);
+    expect(suggestions.some(s => s.includes('copilot'))).toBe(false);
   });
 
   it('does not ask Claude-only workspaces for Copilot files', () => {

@@ -212,6 +212,13 @@
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost Context Health scoring now has a durable selected/inferred tool-profile contract. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy rules were already current.
 - Tracker decision: set `M8-06` to done and unblocked `M8-07` as next ready task.
 - Next task: `M8-07` remove Copilot-biased MVP recommendations.
+- Current task: `M8-07` remove Copilot-biased MVP recommendations.
+- Completed `M8-07`: neutralized default recommendation copy across Anti-Patterns recommendation checks, built-in rule guidance, SDLC guidance, Learning/Patterns labels, localhost static context review/fallback suggestions, and generated rule templates. Copilot/GitHub-specific setup recommendations remain only behind Copilot-profile-gated Context Health paths.
+- Added focused regression coverage in `src/core/config-health-helpers.test.ts` and `src/core/analyzer-patterns.test.ts`, plus localhost Playwright coverage showing Codex, Claude, and Copilot profile-specific Context Health recommendations.
+- Verification passed: `rtk proxy npx vitest run src/core/config-health-helpers.test.ts src/core/analyzer-patterns.test.ts src/core/tool-profile.test.ts src/local-app/server.test.ts src/webview/panel-rpc.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; targeted biased-copy `rg`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: no `docs/` update needed. Durable product rule for tool-profile-aware recommendations was already captured in `docs/PRODUCT.md`; this task aligned UI/rule copy and tests to that existing contract.
+- Tracker decision: set `M8-07` to done and unblocked `M8-08` as next ready task.
+- Next task: `M8-08` add harness hardening rubric.
 
 ## Working Notes
 

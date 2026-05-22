@@ -271,9 +271,9 @@
       "name": "Remove Copilot-biased MVP recommendations",
       "description": "Audit localhost tips, suggestions, reviews, docs content, SDLC guidance, Context Health copy, Skill Finder copy, and Learning copy so MVP recommendations are neutral by default and tool-specific only when the user's profile supports them.",
       "dependencies": ["M8-06"],
-      "status": "ready",
+      "status": "done",
       "verification": "Search and tests prove no default MVP recommendation says to create Copilot/GitHub-only files unless the active tool profile includes Copilot/GitHub. Playwright covers representative pages showing Codex, Claude, and Copilot profiles with different recommendations.",
-      "evidence": ""
+      "evidence": "2026-05-22: Neutralized default MVP recommendation copy across Anti-Patterns recommendation checks, built-in rule guidance, SDLC guidance, Learning/Patterns labels, localhost static review/fallback suggestions, and generated rule templates while keeping Copilot/GitHub-specific file recommendations behind Copilot profile gates. Added Codex/Copilot suggestion regression coverage and Playwright coverage for Codex, Claude, and Copilot Context Health recommendation differences. Verified with `rtk proxy npx vitest run src/core/config-health-helpers.test.ts src/core/analyzer-patterns.test.ts src/core/tool-profile.test.ts src/local-app/server.test.ts src/webview/panel-rpc.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, targeted biased-copy `rg`, `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and JSON validation."
     },
     {
       "id": "M8-08",
@@ -281,7 +281,7 @@
       "name": "Add harness hardening rubric",
       "description": "Turn `docs/HARDENING_RULES.md` into a tool-profile-aware hardening rubric covering instructions, repo-as-system-of-record, progressive disclosure, state continuity, initialization, scope control, verification, observability, tool safety, feedback promotion, and clean exit behavior.",
       "dependencies": ["M8-07"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests cover rubric scoring, evidence, not-applicable states, and tool-profile differences for Codex, Claude, Copilot, OpenCode, and mixed workspaces. Search confirms recommendations reference `docs/HARDENING_RULES.md` concepts rather than Copilot-only assumptions.",
       "evidence": ""
     },

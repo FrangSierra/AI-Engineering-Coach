@@ -13,13 +13,13 @@ thresholds:
 ---
 
 # Description
-Detects requests that have no file references, meaning Copilot cannot see the relevant code context.
+Detects requests that have no file references, meaning the assistant cannot see the relevant code context.
 
 # When Triggered
-{{pct}} of requests have no file references. Copilot gives better answers with file context.
+{{pct}} of requests have no file references. Assistants give better answers with file context.
 
 # How to Improve
-Use #file to reference relevant files, or open files in the editor so Copilot can use them as context.
+Reference relevant files explicitly, or keep the files being discussed open/attached so the assistant can use them as context.
 
 # Examples
 "{{message}}..."

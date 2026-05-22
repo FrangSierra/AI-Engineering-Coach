@@ -426,7 +426,13 @@ export function generateWorkspaceSuggestions(
   for (const f of files) {
     if (f.sizeVerdict === 'oversized') {
       if (f.kind === 'instruction' && f.lines > OVERSIZED_INSTRUCTION_LINES) {
-        suggestions.push(`${f.relativePath} has ${f.lines} lines -- split domain-specific rules into .github/instructions/*.instructions.md files or .github/skills/*/SKILL.md for progressive disclosure.`);
+        if (f.relativePath.startsWith('.github/')) {
+          suggestions.push(`${f.relativePath} has ${f.lines} lines -- split domain-specific rules into .github/instructions/*.instructions.md files or .github/skills/*/SKILL.md for progressive disclosure.`);
+        } else if (f.relativePath === 'AGENTS.md' || f.relativePath === 'AGENTS.override.md') {
+          suggestions.push(`${f.relativePath} has ${f.lines} lines -- split domain-specific rules into prompts/, agents/, or .agents/skills/*/SKILL.md for progressive disclosure.`);
+        } else {
+          suggestions.push(`${f.relativePath} has ${f.lines} lines -- split domain-specific rules into scoped instruction, prompt, or skill files for progressive disclosure.`);
+        }
       } else if (f.kind === 'claude-md') {
         suggestions.push(`${f.relativePath} has ${f.lines} lines (recommended: <${CLAUDE_MD_RECOMMENDED_LINES}). Use @import syntax to load domain-specific rules from sub-files.`);
       } else if (f.relativePath === '.github/copilot-instructions.md' && f.chars > COPILOT_INSTRUCTION_MAX_CHARS) {

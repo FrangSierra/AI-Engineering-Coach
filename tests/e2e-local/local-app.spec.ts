@@ -273,6 +273,10 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('#content')).toContainText('Workspace Context Map');
   await expect(page.locator('#ctxToolProfileSummary')).toContainText('Codex');
   await expect(page.locator('#ctxToolProfileHint')).toContainText('AGENTS.md');
+  await page.locator('#ctxToolProfileFilter').selectOption('claude');
+  await expect(page.locator('#ctxToolProfileSummary')).toContainText('selected');
+  await expect(page.locator('#ctxToolProfileHint')).toContainText('CLAUDE.md');
+  await expect(page.locator('#ctxToolProfileHint')).not.toContainText('.github/copilot-instructions.md');
   await page.locator('#ctxToolProfileFilter').selectOption('copilot');
   await expect(page.locator('#ctxToolProfileSummary')).toContainText('selected');
   await expect(page.locator('#ctxToolProfileHint')).toContainText('.github/copilot-instructions.md');

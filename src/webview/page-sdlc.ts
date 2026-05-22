@@ -159,7 +159,7 @@ export async function renderSdlc(container: HTMLElement, filter: DateFilter): Pr
           <div class="sdlc-section">
             <h3 class="sdlc-section-title">${SVG.globe} MCP Server Integration</h3>
             ${mcpServers.length === 0
-              ? html`<div class="sdlc-empty">No SDLC MCP servers detected in your sessions. Add tools like GitHub, Atlassian, or Azure DevOps MCP servers to your setup.</div>`
+              ? html`<div class="sdlc-empty">No SDLC MCP servers detected in your sessions. Add only approved MCP servers that match your workflow.</div>`
               : html`<div class="sdlc-mcp-grid">
                   ${mcpServers.map(s => html`
                     <div class="sdlc-mcp-card sdlc-mcp-relevant">
@@ -203,7 +203,7 @@ export async function renderSdlc(container: HTMLElement, filter: DateFilter): Pr
           <div class="sdlc-section">
             <h3 class="sdlc-section-title">${SVG.robot} GitHub Configuration</h3>
             ${repos.length === 0
-              ? html`<div class="sdlc-empty">No workspace repos resolved. Open projects in VS Code to scan.</div>`
+              ? html`<div class="sdlc-empty">No workspace repos resolved. Open or configure workspace roots to scan.</div>`
               : html`<div class="sdlc-ghaw-list">
                   ${repos.map(r => {
                     const hasAny = r.agenticWorkflows.length > 0 || r.workflows.length > 0 || r.contextFiles.length > 0;
@@ -249,32 +249,32 @@ function generateRecommendations(
   mcpServers: McpServer[], awCount: number, wfCount: number, ctxCount: number,
 ): { icon: ComponentChildren; title: string; description: string }[] {
   const recs: { icon: ComponentChildren; title: string; description: string }[] = [];
-  if (total === 0) return [{ icon: SVG.lightbulb, title: 'Start using AI', description: 'Begin using GitHub Copilot to see SDLC insights.' }];
+  if (total === 0) return [{ icon: SVG.lightbulb, title: 'Start using AI', description: 'Begin using your AI coding assistant to see SDLC insights.' }];
 
   const reviewPct = (dist['code review'] ?? 0) / total * 100;
   if (reviewPct < 5) {
-    recs.push({ icon: SVG.warning, title: 'Add AI Reviews', description: 'Less than 5% of sessions involve code review. Use Copilot as a reviewer for PRs.' });
+    recs.push({ icon: SVG.warning, title: 'Add AI Reviews', description: 'Less than 5% of sessions involve code review. Use your assistant for review passes before PRs.' });
   }
 
   const testPct = (dist['test'] ?? 0) / total * 100;
   if (testPct < 10) {
-    recs.push({ icon: SVG.warning, title: 'More AI Testing', description: 'Low test session ratio. Ask Copilot to write tests alongside features.' });
+    recs.push({ icon: SVG.warning, title: 'More AI Testing', description: 'Low test session ratio. Ask your assistant to write tests alongside features.' });
   }
 
   if (mcpServers.length === 0) {
-    recs.push({ icon: SVG.globe, title: 'Add SDLC MCP Servers', description: 'Connect GitHub, Atlassian, or Azure DevOps MCP servers for deeper integration.' });
+    recs.push({ icon: SVG.globe, title: 'Add SDLC MCP Servers', description: 'Connect only the local or approved SDLC MCP servers that match your workflow.' });
   }
 
   if (awCount === 0) {
-    recs.push({ icon: SVG.bolt, title: 'Enable Agentic Workflows', description: 'Set up GitHub Agentic Workflows in .github/aw/ for automated agent-driven tasks.' });
+    recs.push({ icon: SVG.bolt, title: 'Enable Agent Workflows', description: 'Capture repeatable agent tasks in the workflow files your active tools read.' });
   }
 
   if (ctxCount === 0) {
-    recs.push({ icon: SVG.pencilDoc, title: 'Add Context Files', description: 'Create .github/agents/ or copilot-instructions.md to give Copilot project-specific guidance.' });
+    recs.push({ icon: SVG.pencilDoc, title: 'Add Context Files', description: 'Create AGENTS.md or the matching tool-specific context files for your active assistant.' });
   }
 
   if (wfCount === 0) {
-    recs.push({ icon: SVG.gear, title: 'Add CI/CD Workflows', description: 'Set up GitHub Actions in .github/workflows/ for automated testing and deployment.' });
+    recs.push({ icon: SVG.gear, title: 'Add CI/CD Workflows', description: 'Set up CI workflows in your chosen automation system for tests and deployment.' });
   }
 
   if (recs.length === 0) {
