@@ -237,6 +237,8 @@ export class ContextAnalyzer extends AnalyzerBase {
     let fullCompactions = 0;
     let simpleCompactions = 0;
     let sessionCount = 0;
+    let tokenSessionCount = 0;
+    let limitedSessionCount = 0;
 
     for (const session of sessions) {
       const sessionTokens = this.estimateSessionTokens(session);
@@ -253,18 +255,32 @@ export class ContextAnalyzer extends AnalyzerBase {
       }
 
       sessionCount++;
+      tokenSessionCount++;
       const sessionCtx = this.estimateSessionContextWindow(session);
+      const sessionUtils: number[] = [];
+      let sessionCompactions = 0;
       for (let i = 0; i < session.requests.length; i++) {
         const tokens = sessionTokens[i];
         if (tokens > 0) {
+          const utilization = (tokens / sessionCtx) * 100;
           effectiveTokens.push(tokens);
-          utilizationSamples.push((tokens / sessionCtx) * 100);
+          utilizationSamples.push(utilization);
+          sessionUtils.push(utilization);
         }
         const compaction = session.requests[i].compaction;
         if (!compaction) continue;
+        sessionCompactions++;
         compactionCount++;
         if (compaction.mode === 'full') fullCompactions++;
         else simpleCompactions++;
+      }
+      if (sessionUtils.length > 0) {
+        const sessionAvgUtil = sessionUtils.reduce((a, b) => a + b, 0) / sessionUtils.length;
+        const sessionPeakUtil = Math.max(...sessionUtils);
+        const sessionSaturation = sessionUtils.filter(u => u >= CONTEXT_SATURATION_THRESHOLD).length / sessionUtils.length * 100;
+        if (this.computeVerdict(sessionAvgUtil, sessionPeakUtil, sessionSaturation, sessionCompactions, sessionUtils.length, thresholds) === 'limited') {
+          limitedSessionCount++;
+        }
       }
     }
 
@@ -277,6 +293,7 @@ export class ContextAnalyzer extends AnalyzerBase {
     const saturatedCount = utilizationSamples.filter(u => u >= CONTEXT_SATURATION_THRESHOLD).length;
     const saturation = Math.round((saturatedCount / utilizationSamples.length) * 1000) / 10;
     const verdict = this.computeVerdict(avgUtil, peakUtil, saturation, compactionCount, effectiveTokens.length, thresholds);
+    const limitedSessionRate = tokenSessionCount > 0 ? limitedSessionCount / tokenSessionCount : 0;
 
     return {
       workspace: {
@@ -292,7 +309,7 @@ export class ContextAnalyzer extends AnalyzerBase {
         saturation,
         compactionCount,
         costEfficiency: null,
-        score: this.computeContextScore(avgUtil, saturation, fullCompactions, simpleCompactions, thresholds),
+        score: this.computeContextScore(avgUtil, peakUtil, saturation, limitedSessionRate, fullCompactions, simpleCompactions, thresholds),
         verdict,
       },
       sessionCount,
@@ -322,7 +339,9 @@ export class ContextAnalyzer extends AnalyzerBase {
 
   private computeContextScore(
     avgUtil: number,
+    peakUtil: number,
     saturation: number,
+    limitedSessionRate: number,
     fullCompactions: number,
     simpleCompactions: number,
     thresholds: ContextVerdictThresholds,
@@ -339,9 +358,14 @@ export class ContextAnalyzer extends AnalyzerBase {
       utilizationScore = Math.max(0, 45 - excess * 2);
     }
 
-    const saturationPenalty = Math.min(saturation * 0.3, 25);
+    const saturationPenalty = Math.min(saturation * 0.6, 45);
+    const peakPenalty = peakUtil <= CONTEXT_SATURATION_THRESHOLD
+      ? 0
+      : Math.min((peakUtil - CONTEXT_SATURATION_THRESHOLD) * 0.7, 35);
+    const limitedSessionPenalty = Math.min(limitedSessionRate * 60, 60);
     const compactionPenalty = Math.min(fullCompactions * 5 + simpleCompactions * 2, 40);
-    return Math.max(0, Math.round(utilizationScore - saturationPenalty - compactionPenalty));
+    const totalPenalty = Math.min(85, saturationPenalty + peakPenalty + limitedSessionPenalty + compactionPenalty);
+    return Math.max(0, Math.round(utilizationScore - totalPenalty));
   }
 
   private computeOverallWorkspaceScore(workspaces: WorkspaceContextScore[]): number {

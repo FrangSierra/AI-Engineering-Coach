@@ -445,6 +445,28 @@ describe('score calculation', () => {
     expect(data.workspaces[0].score).toBeLessThan(40);
   });
 
+  it('does not keep a high score when most sessions are limited by saturation spikes', () => {
+    const sessions = Array.from({ length: 12 }, (_, index) =>
+      sess({
+        sessionId: `spiky-${index}`,
+        workspaceId: 'ws-spiky',
+        workspaceName: 'spiky',
+        requests: [
+          req({ requestId: `spiky-${index}-1`, timestamp: BASE_TS + index * 10_000, promptTokens: 10_000 }),
+          req({ requestId: `spiky-${index}-2`, timestamp: BASE_TS + index * 10_000 + 1_000, promptTokens: 12_000 }),
+          req({ requestId: `spiky-${index}-3`, timestamp: BASE_TS + index * 10_000 + 2_000, promptTokens: 11_000 }),
+          req({ requestId: `spiky-${index}-4`, timestamp: BASE_TS + index * 10_000 + 3_000, promptTokens: 127_000 }),
+        ],
+      }),
+    );
+
+    const ws = getCtxMgmt(sessions).workspaces[0];
+    expect(ws.avgUtilization).toBeLessThan(CONTEXT_OPTIMAL_UTILIZATION);
+    expect(ws.saturation).toBe(25);
+    expect(ws.verdict).toBe('limited');
+    expect(ws.score).toBeLessThan(50);
+  });
+
   it('compactions reduce the score further', () => {
     const reqsNoCompact = flatTokenRequests(6, 60_000);
     const reqsWithCompact = flatTokenRequests(6, 60_000);

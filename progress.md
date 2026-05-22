@@ -226,6 +226,12 @@
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because Config Health API shape and durable hardening-rubric data contract changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope and privacy behavior were already current.
 - Tracker decision: set `M8-08` to done and unblocked `M8-09` as next ready task.
 - Next task: `M8-09` expose hardening feedback in Improve.
+- Current task: user-reported Context Management score calibration bug: workspace score stayed too high despite many limited sessions, high saturation, and high peak utilization.
+- Completed fix: Context Management workspace scoring now penalizes peak utilization spikes and the share of token-bearing sessions with a `limited` verdict, in addition to average utilization, saturation, and compactions.
+- Added regression coverage in `src/core/context-management.test.ts` proving low average utilization with repeated saturation spikes no longer produces a high score.
+- Verification passed: `rtk proxy npx vitest run src/core/context-management.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because Context Management score semantics changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy behavior did not change.
+- Feature tracker decision: no `feature_list.json` status changed because this was a user-reported calibration bug outside the ready-task queue. Next ready task remains `M8-09`.
 
 ## Working Notes
 
