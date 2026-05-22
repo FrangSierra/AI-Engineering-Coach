@@ -8,6 +8,18 @@ import type { AgenticReadinessScore } from './context-types';
 
 /* ---- Context Health ---- */
 
+export type ConcreteToolProfile = 'codex' | 'claude' | 'copilot' | 'opencode';
+export type ToolProfile = ConcreteToolProfile | 'mixed';
+
+export interface ToolProfileState {
+  selected: ToolProfile | null;
+  inferred: ToolProfile;
+  effective: ToolProfile;
+  source: 'selected' | 'inferred';
+  activeProfiles: ConcreteToolProfile[];
+  inferredHarnesses: string[];
+}
+
 export interface ConfigFileInfo {
   relativePath: string;
   kind: 'instruction' | 'prompt' | 'agent' | 'skill' | 'hook-config' | 'claude-md' | 'other';
@@ -34,6 +46,8 @@ export interface WorkspaceConfigHealth {
   workspaceName: string;
   rootPath: string;
   harness: string;
+  toolProfile: ToolProfile;
+  activeToolProfiles: ConcreteToolProfile[];
   configFiles: ConfigFileInfo[];
   hasInstructions: boolean;
   hasPrompts: boolean;
@@ -76,6 +90,7 @@ export interface ContextProvisionScore {
 }
 
 export interface ConfigHealthData {
+  toolProfile: ToolProfileState;
   workspaces: WorkspaceConfigHealth[];
   overallScore: number;
   agenticReadiness: AgenticReadinessScore;

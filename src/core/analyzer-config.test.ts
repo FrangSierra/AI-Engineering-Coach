@@ -144,6 +144,14 @@ describe('ConfigAnalyzer', () => {
     const result = makeAnalyzer([], []).getConfigHealth();
 
     expect(result).toEqual({
+      toolProfile: {
+        selected: null,
+        inferred: 'mixed',
+        effective: 'mixed',
+        source: 'inferred',
+        activeProfiles: [],
+        inferredHarnesses: [],
+      },
       workspaces: [],
       overallScore: 0,
       agenticReadiness: { score: 0, signals: [] },
@@ -172,9 +180,9 @@ describe('ConfigAnalyzer', () => {
   it('maps config file kinds and helper scores into workspace health', () => {
     const configFiles = [
       makeConfigFile({ relativePath: 'CLAUDE.md', kind: 'claude-md' }),
-      makeConfigFile({ relativePath: '.github/prompts/fix.prompt.md', kind: 'prompt' }),
-      makeConfigFile({ relativePath: '.github/agents/reviewer.md', kind: 'agent' }),
-      makeConfigFile({ relativePath: '.github/skills/review/SKILL.md', kind: 'skill' }),
+      makeConfigFile({ relativePath: 'prompts/fix.prompt.md', kind: 'prompt' }),
+      makeConfigFile({ relativePath: '.claude/agents/reviewer.md', kind: 'agent' }),
+      makeConfigFile({ relativePath: '.claude/skills/review/SKILL.md', kind: 'skill' }),
     ];
     scanConfigFilesMock.mockReturnValue(configFiles);
     analyzeHookCoverageMock.mockReturnValue({
@@ -190,7 +198,7 @@ describe('ConfigAnalyzer', () => {
     generateWorkspaceSuggestionsMock.mockReturnValue(['Add more examples']);
 
     const result = makeAnalyzer(
-      [makeSession({ workspaceId: 'claude-ws-1', workspaceName: 'ClaudeProject', requestCount: 60, requests: [makeRequest()] })],
+      [makeSession({ workspaceId: 'claude-ws-1', workspaceName: 'ClaudeProject', harness: 'Claude Code', requestCount: 60, requests: [makeRequest()] })],
       [makeWorkspace({ id: 'claude-ws-1', name: 'ClaudeProject', path: '/fake/root/claude-ws-1' })],
     ).getConfigHealth();
 
@@ -322,6 +330,44 @@ describe('ConfigAnalyzer', () => {
     expect(Object.keys(result.contextProvisionByHarness)).toEqual(['Claude Code']);
   });
 
+  it('infers tool profile from matching harnesses', () => {
+    const result = makeAnalyzer(
+      [makeSession({ harness: 'Codex', requestCount: 60, requests: [makeRequest()] })],
+      [makeWorkspace()],
+    ).getConfigHealth();
+
+    expect(result.toolProfile).toMatchObject({
+      inferred: 'codex',
+      effective: 'codex',
+      source: 'inferred',
+      activeProfiles: ['codex'],
+      inferredHarnesses: ['Codex'],
+    });
+    expect(result.workspaces[0].toolProfile).toBe('codex');
+  });
+
+  it('does not penalize Codex profile for missing Claude hooks', () => {
+    scanConfigFilesMock.mockReturnValue([
+      makeConfigFile({ relativePath: 'AGENTS.md', kind: 'instruction' }),
+      makeConfigFile({ relativePath: 'prompts/review.prompt.md', kind: 'prompt' }),
+      makeConfigFile({ relativePath: 'agents/reviewer.md', kind: 'agent' }),
+      makeConfigFile({ relativePath: '.agents/skills/review/SKILL.md', kind: 'skill' }),
+    ]);
+    safeFileExistsMock.mockImplementation(() => true);
+
+    const result = makeAnalyzer(
+      [makeSession({ harness: 'Codex', requestCount: 60, requests: [makeRequest()] })],
+      [makeWorkspace()],
+    ).getConfigHealth({ toolProfile: 'codex' });
+
+    const hooksSignal = result.agenticReadiness.signals.find(signal => signal.id === 'hooks');
+    expect(result.agenticReadiness.score).toBe(100);
+    expect(hooksSignal).toMatchObject({
+      applicable: false,
+      present: false,
+    });
+  });
+
   it('scores context provision metrics per harness', () => {
     const requests = [
       makeRequest({
@@ -441,10 +487,10 @@ describe('ConfigAnalyzer', () => {
 
   it('computes agentic readiness signals from workspace config presence', () => {
     scanConfigFilesMock.mockReturnValue([
-      makeConfigFile({ kind: 'instruction' }),
-      makeConfigFile({ relativePath: '.github/prompts/fix.prompt.md', kind: 'prompt' }),
-      makeConfigFile({ relativePath: '.github/agents/reviewer.md', kind: 'agent' }),
-      makeConfigFile({ relativePath: '.github/skills/review/SKILL.md', kind: 'skill' }),
+      makeConfigFile({ relativePath: 'CLAUDE.md', kind: 'claude-md' }),
+      makeConfigFile({ relativePath: 'prompts/fix.prompt.md', kind: 'prompt' }),
+      makeConfigFile({ relativePath: '.claude/agents/reviewer.md', kind: 'agent' }),
+      makeConfigFile({ relativePath: '.claude/skills/review/SKILL.md', kind: 'skill' }),
     ]);
     analyzeHookCoverageMock.mockReturnValue({
       hasPreToolUse: true,
@@ -457,7 +503,7 @@ describe('ConfigAnalyzer', () => {
     safeFileExistsMock.mockImplementation(filePath => filePath.includes('.devcontainer') || filePath.includes('mcp.json'));
 
     const result = makeAnalyzer(
-      [makeSession({ workspaceId: 'claude-ws-1', requestCount: 60, requests: [makeRequest()] })],
+      [makeSession({ workspaceId: 'claude-ws-1', harness: 'Claude Code', requestCount: 60, requests: [makeRequest()] })],
       [makeWorkspace({ id: 'claude-ws-1', path: '/fake/root/claude-ws-1' })],
     ).getConfigHealth();
 

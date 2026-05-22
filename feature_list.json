@@ -1,7 +1,7 @@
 {
   "meta": {
     "project": "AI Engineering Coach Localhost Port",
-    "updated": "2026-05-21",
+    "updated": "2026-05-22",
     "policy": "Work exactly one ready task at a time. Add unit tests for non-UI code. Add Playwright coverage for changed UI behavior. Never weaken tests to move forward."
   },
   "features": [
@@ -261,9 +261,9 @@
       "name": "Add tool-profile-aware context scoring",
       "description": "Let users select or confirm their active AI coding tools, then make Context Health scoring, hardening checks, and suggestions fit Codex, Claude Code, GitHub Copilot, OpenCode, or mixed usage instead of assuming Copilot/GitHub.",
       "dependencies": ["M8-05"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests prove Codex-only workspaces are not penalized for missing CLAUDE.md or Copilot files, Claude-only workspaces are not penalized for missing Copilot files, Copilot-specific checks apply only when Copilot is selected or inferred, and mixed profiles combine relevant checks without double-counting. Playwright verifies the local app exposes the selected/inferred tool profile and tool-specific recommendation state.",
-      "evidence": ""
+      "evidence": "2026-05-22: Added tool-profile inference/override plumbing for Context Health, profile-aware config file filtering, profile-specific guidance, and not-applicable Claude hook readiness handling, plus localhost UI summary/selector coverage. Verified with `rtk proxy npx vitest run src/core/tool-profile.test.ts src/core/config-health-helpers.test.ts src/core/analyzer-config.test.ts src/webview/panel-rpc.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M8-07",
@@ -271,7 +271,7 @@
       "name": "Remove Copilot-biased MVP recommendations",
       "description": "Audit localhost tips, suggestions, reviews, docs content, SDLC guidance, Context Health copy, Skill Finder copy, and Learning copy so MVP recommendations are neutral by default and tool-specific only when the user's profile supports them.",
       "dependencies": ["M8-06"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Search and tests prove no default MVP recommendation says to create Copilot/GitHub-only files unless the active tool profile includes Copilot/GitHub. Playwright covers representative pages showing Codex, Claude, and Copilot profiles with different recommendations.",
       "evidence": ""
     },

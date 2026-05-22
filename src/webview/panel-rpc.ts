@@ -60,6 +60,9 @@ export function validateDateFilter(p: Record<string, unknown>): DateFilter | und
   if (isString(p.workspaceId)) f.workspaceId = p.workspaceId;
   else if (isString(p.workspace)) f.workspaceId = p.workspace;
   if (isString(p.harness)) f.harness = p.harness;
+  if (p.toolProfile === 'codex' || p.toolProfile === 'claude' || p.toolProfile === 'copilot' || p.toolProfile === 'opencode' || p.toolProfile === 'mixed') {
+    f.toolProfile = p.toolProfile;
+  }
   return Object.keys(f).length > 0 ? f : undefined;
 }
 

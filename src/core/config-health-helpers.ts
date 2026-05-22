@@ -7,7 +7,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { ConfigFileInfo, HookCoverageInfo, Workspace } from './types';
+import { ConfigFileInfo, HookCoverageInfo, ToolProfileState, Workspace } from './types';
+import { hasInstructionFilesForToolProfiles } from './tool-profile';
 import { fileUriToPath } from './helpers';
 import {
   OVERSIZED_INSTRUCTION_LINES, COPILOT_INSTRUCTION_MAX_CHARS,
@@ -30,11 +31,13 @@ const KNOWN_FILES: FilePattern[] = [
   { relativePath: '.github/prompts', kind: 'prompt', isDir: true, dirGlob: /\.prompt\.md$/i, recurse: true },
   { relativePath: 'prompts', kind: 'prompt', isDir: true, dirGlob: /\.prompt\.md$/i, recurse: true },
   { relativePath: '.github/agents', kind: 'agent', isDir: true, dirGlob: /\.md$/i, recurse: true, fileValidator: isAgentProfileFile },
+  { relativePath: '.claude/agents', kind: 'agent', isDir: true, dirGlob: /\.md$/i, recurse: true, fileValidator: isAgentProfileFile, skipWhenRootIsHome: true },
   { relativePath: 'agents', kind: 'agent', isDir: true, dirGlob: /\.md$/i, recurse: true, fileValidator: isAgentProfileFile },
   { relativePath: '.github/skills', kind: 'skill', isDir: true, dirGlob: /SKILL\.md$/i, recurse: true },
   { relativePath: '.claude/skills', kind: 'skill', isDir: true, dirGlob: /SKILL\.md$/i, recurse: true, skipWhenRootIsHome: true },
   { relativePath: '.agents/skills', kind: 'skill', isDir: true, dirGlob: /SKILL\.md$/i, recurse: true, skipWhenRootIsHome: true },
   { relativePath: 'AGENTS.md', kind: 'instruction' },
+  { relativePath: 'AGENTS.override.md', kind: 'instruction' },
   { relativePath: 'CLAUDE.md', kind: 'claude-md' },
   { relativePath: '.claude/settings.json', kind: 'hook-config' },
   { relativePath: '.claude/settings.local.json', kind: 'hook-config' },
@@ -397,13 +400,27 @@ export function computeInstructionQualityScore(files: ConfigFileInfo[]): number 
 export function generateWorkspaceSuggestions(
   files: ConfigFileInfo[],
   hookCoverage: HookCoverageInfo | null,
-  isClaudeWorkspace: boolean,
+  toolProfile: ToolProfileState,
 ): string[] {
   const suggestions: string[] = [];
 
-  const hasAnyInstructions = files.some(f => f.kind === 'instruction' || f.kind === 'claude-md');
+  const activeProfiles = toolProfile.activeProfiles;
+  const hasAnyInstructions = hasInstructionFilesForToolProfiles(files, activeProfiles);
   if (!hasAnyInstructions) {
-    suggestions.push('Create a .github/copilot-instructions.md file with project conventions -- this is the single most impactful context file for GitHub Copilot.');
+    if (activeProfiles.includes('claude') && activeProfiles.length === 1) {
+      suggestions.push('Create a CLAUDE.md file with project conventions and imports for Claude Code.');
+    } else if (activeProfiles.includes('copilot') && activeProfiles.length === 1) {
+      suggestions.push('Create a .github/copilot-instructions.md file with project conventions -- this is the single most impactful context file for GitHub Copilot.');
+    } else {
+      suggestions.push('Create an AGENTS.md file with project conventions, verification commands, and repo doc links.');
+    }
+  } else {
+    if (activeProfiles.includes('claude') && !files.some(f => f.relativePath === 'CLAUDE.md' || f.relativePath === 'CLAUDE.local.md')) {
+      suggestions.push('Add a CLAUDE.md entry point so Claude Code can load repo-specific routing and imports quickly.');
+    }
+    if (activeProfiles.includes('copilot') && !files.some(f => f.relativePath === '.github/copilot-instructions.md' || f.relativePath.startsWith('.github/instructions/'))) {
+      suggestions.push('Add .github/copilot-instructions.md or scoped .github/instructions/*.instructions.md files for GitHub Copilot-specific routing.');
+    }
   }
 
   for (const f of files) {
@@ -424,19 +441,25 @@ export function generateWorkspaceSuggestions(
 
   const hasSkills = files.some(f => f.kind === 'skill');
   if (!hasSkills && files.some(f => f.kind === 'instruction' && f.lines > 100)) {
-    suggestions.push('Consider extracting domain-specific knowledge into .github/skills/*/SKILL.md files. Skills use progressive disclosure: only the name/description is loaded initially, full instructions load only when matched.');
+    if (activeProfiles.includes('claude') && activeProfiles.length === 1) {
+      suggestions.push('Consider extracting domain-specific knowledge into .claude/skills/*/SKILL.md files. Skills use progressive disclosure: only the name/description is loaded initially, full instructions load only when matched.');
+    } else if (activeProfiles.includes('copilot') && activeProfiles.length === 1) {
+      suggestions.push('Consider extracting domain-specific knowledge into .github/skills/*/SKILL.md files. Skills use progressive disclosure: only the name/description is loaded initially, full instructions load only when matched.');
+    } else {
+      suggestions.push('Consider extracting domain-specific knowledge into .agents/skills/*/SKILL.md files. Skills use progressive disclosure: only the name/description is loaded initially, full instructions load only when matched.');
+    }
   }
 
   const hasPrompts = files.some(f => f.kind === 'prompt');
   if (!hasPrompts) {
-    suggestions.push('Save reusable prompts as .github/prompts/*.prompt.md files. These can be invoked with /promptName in chat.');
+    if (activeProfiles.includes('copilot') && activeProfiles.length === 1) {
+      suggestions.push('Save reusable prompts as .github/prompts/*.prompt.md files. These can be invoked with /promptName in chat.');
+    } else {
+      suggestions.push('Save reusable prompts as prompts/*.prompt.md files so tool-neutral workflows can load them on demand.');
+    }
   }
 
-  if (isClaudeWorkspace) {
-    const hasClaudeMd = files.some(f => f.kind === 'claude-md' && f.relativePath === 'CLAUDE.md');
-    if (!hasClaudeMd) {
-      suggestions.push('Create a CLAUDE.md file for Claude Code instructions. Focus on deviations from standard practices -- Claude already knows common conventions.');
-    }
+  if (activeProfiles.includes('claude')) {
     if (!hookCoverage) {
       suggestions.push('No hooks configured in .claude/settings.json. Hooks enforce deterministic boundaries: PreToolUse for security (block sensitive file edits), PostToolUse for auto-formatting (Prettier, Ruff).');
     } else {

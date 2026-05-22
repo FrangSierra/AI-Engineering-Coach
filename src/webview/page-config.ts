@@ -5,8 +5,9 @@
 
 /* Context Health page renderer */
 
-import { DateFilter, ConfigHealthData, WorkspaceConfigHealth, ConfigFileInfo, ContextProvisionScore, HookCoverageInfo, AgenticReadinessScore, ContextReviewResult, ContextReviewFinding } from '../core/types';
+import { DateFilter, ConfigHealthData, WorkspaceConfigHealth, ConfigFileInfo, ContextProvisionScore, HookCoverageInfo, AgenticReadinessScore, ContextReviewResult, ContextReviewFinding, ToolProfile } from '../core/types';
 import { TOKEN_DATA_AVAILABLE_FROM } from '../core/constants';
+import { getToolProfileLabel, getToolProfileRecommendation } from '../core/tool-profile';
 import { rpc, COLORS, Chart, trackChart, destroyCharts, scoreColor } from './shared';
 import { html, render, StatCard, ComponentChildren } from './render';
 import { renderContextManagement } from './page-context-mgmt';
@@ -223,8 +224,19 @@ async function renderConfigQuality(container: HTMLElement, currentFilter: DateFi
 
   render(html`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
-      <h2 style="margin:0;">Context Health</h2>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <h2 style="margin:0;">Context Health</h2>
+        <div id="ctxToolProfileSummary" style="font-size:12px;color:var(--text-muted);">
+          Tool profile: <strong style="color:var(--text-primary, #c9d1d9);">${getToolProfileLabel(data.toolProfile.effective)}</strong>
+          (${data.toolProfile.source === 'selected' ? 'selected' : `inferred from ${data.toolProfile.inferredHarnesses.join(', ') || 'matching activity'}`})
+        </div>
+        <div id="ctxToolProfileHint" style="font-size:12px;color:var(--text-muted);">${getToolProfileRecommendation(data.toolProfile)}</div>
+      </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="ctxToolProfileFilter" style="padding:4px 8px;border-radius:6px;background:var(--card-bg, #161b22);border:1px solid var(--border-color, #30363d);color:var(--text-primary, #c9d1d9);font-size:12px;">
+          <option value="">Auto (${getToolProfileLabel(data.toolProfile.inferred)})</option>
+          ${(['codex', 'claude', 'copilot', 'opencode', 'mixed'] as ToolProfile[]).map(profile => html`<option value=${profile} selected=${currentFilter.toolProfile === profile || undefined}>${getToolProfileLabel(profile)}</option>`)}
+        </select>
         <select id="ctxHarnessFilter" style="padding:4px 8px;border-radius:6px;background:var(--card-bg, #161b22);border:1px solid var(--border-color, #30363d);color:var(--text-primary, #c9d1d9);font-size:12px;">
           <option value="">All Harnesses</option>
           ${harnesses.map(h => html`<option value=${h} selected=${currentFilter.harness === h || undefined}>${h}</option>`)}
@@ -270,6 +282,10 @@ async function renderConfigQuality(container: HTMLElement, currentFilter: DateFi
   // Harness filter change
   document.getElementById('ctxHarnessFilter')?.addEventListener('change', (e) => {
     void renderConfigQuality(container, { ...currentFilter, harness: (e.target as HTMLSelectElement).value || undefined });
+  });
+  document.getElementById('ctxToolProfileFilter')?.addEventListener('change', (e) => {
+    const value = (e.target as HTMLSelectElement).value as ToolProfile | '';
+    void renderConfigQuality(container, { ...currentFilter, toolProfile: value || undefined });
   });
 
   // Context provision row click
@@ -362,20 +378,22 @@ function renderContextHealthScoreDetail(
 
 function renderAgenticReadiness(ar: AgenticReadinessScore): ComponentChildren {
   if (ar.signals.length === 0) return null;
-  const present = ar.signals.filter(s => s.present).length;
-  const total = ar.signals.length;
+  const applicableSignals = ar.signals.filter(signal => signal.applicable !== false);
+  const present = applicableSignals.filter(s => s.present).length;
+  const total = applicableSignals.length;
   return html`
     <h3 style="margin-top:24px;">Agentic Readiness</h3>
     <p style="color:var(--text-muted);font-size:12px;margin:4px 0 8px;">${present}/${total} signals detected. Are your projects ready for AI agents?</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0 16px;">
       ${ar.signals.map(s => {
+        const notApplicable = s.applicable === false;
         const ic = s.present ? COLORS.green : COLORS.red;
         const icon = s.present ? '\u2713' : '\u2717';
-        const bg = s.present ? 'rgba(63,185,80,0.08)' : 'rgba(248,81,73,0.06)';
-        const border = s.present ? 'rgba(63,185,80,0.3)' : 'rgba(248,81,73,0.2)';
+        const bg = notApplicable ? 'rgba(139,148,158,0.08)' : s.present ? 'rgba(63,185,80,0.08)' : 'rgba(248,81,73,0.06)';
+        const border = notApplicable ? 'rgba(139,148,158,0.25)' : s.present ? 'rgba(63,185,80,0.3)' : 'rgba(248,81,73,0.2)';
         return html`<div style="padding:10px 12px;border-radius:8px;background:${bg};border:1px solid ${border};" title=${s.detail}>
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-            <span style="color:${ic};font-size:14px;">${icon}</span>
+            <span style="color:${notApplicable ? COLORS.muted : ic};font-size:14px;">${notApplicable ? 'N/A' : icon}</span>
             <span style="font-weight:600;font-size:13px;">${s.label}</span>
             <span style="margin-left:auto;font-size:10px;color:var(--text-muted);font-weight:500;">${s.weight}pt</span>
           </div>
@@ -699,6 +717,7 @@ function showTileDetail(ws: WorkspaceConfigHealth, container: HTMLElement): void
           <div style="display:flex;align-items:center;gap:8px;">
             <span style="font-weight:600;font-size:14px;">${ws.workspaceName}</span>
             <span style="font-size:11px;color:${hc(uniqueHarness.split(', ')[0])};">${uniqueHarness}</span>
+            <span style="font-size:11px;color:var(--text-muted);">${getToolProfileLabel(ws.toolProfile)}</span>
           </div>
           <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${ws.requestCount} requests / ${ws.sessionCount} sessions / last: ${lastAct}</div>
         </div>

@@ -655,6 +655,10 @@ describe('local server', () => {
     }));
     expect(configHealth.statusCode).toBe(200);
     expect(JSON.parse(configHealth.body).data).toMatchObject({
+      toolProfile: {
+        effective: 'codex',
+        source: 'inferred',
+      },
       overallScore: expect.any(Number),
       workspaces: expect.any(Array),
     });

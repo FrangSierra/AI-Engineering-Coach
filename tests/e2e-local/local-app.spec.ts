@@ -271,6 +271,11 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('[data-page="config-health"]').click();
   await expect(page.locator('#content')).toContainText('Context Health');
   await expect(page.locator('#content')).toContainText('Workspace Context Map');
+  await expect(page.locator('#ctxToolProfileSummary')).toContainText('Codex');
+  await expect(page.locator('#ctxToolProfileHint')).toContainText('AGENTS.md');
+  await page.locator('#ctxToolProfileFilter').selectOption('copilot');
+  await expect(page.locator('#ctxToolProfileSummary')).toContainText('selected');
+  await expect(page.locator('#ctxToolProfileHint')).toContainText('.github/copilot-instructions.md');
   await page.locator('#ctxScoreCard').click();
   await expect(page.locator('[data-score-drilldown="context-health-overall"]')).toContainText('Previous period');
   await page.locator('#ctxSubTabMgmt').click();

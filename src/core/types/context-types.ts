@@ -172,6 +172,7 @@ export interface AgenticReadinessSignal {
   id: string;
   label: string;
   present: boolean;
+  applicable?: boolean;
   weight: number;
   detail: string;
 }

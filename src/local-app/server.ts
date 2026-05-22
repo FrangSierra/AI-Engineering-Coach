@@ -14,6 +14,7 @@ import { runDetectors, runEmitters } from '../core/detector-registry';
 import { FIELD_SCHEMA, FUNCTION_CATALOG, compileFilter, validateExpression } from '../core/dsl/index';
 import { fileUriToPath, isoWeek } from '../core/helpers';
 import { getAllMetrics } from '../core/metric-engine';
+import { harnessToToolProfile } from '../core/tool-profile';
 import {
   createRuleFromMarkdown,
   evaluateRule,
@@ -236,6 +237,9 @@ function validateDateFilter(value: unknown): DateFilter | undefined {
   if (isString(value.workspaceId)) filter.workspaceId = value.workspaceId;
   else if (isString(value.workspace)) filter.workspaceId = value.workspace;
   if (isString(value.harness)) filter.harness = value.harness;
+  if (value.toolProfile === 'codex' || value.toolProfile === 'claude' || value.toolProfile === 'copilot' || value.toolProfile === 'opencode' || value.toolProfile === 'mixed') {
+    filter.toolProfile = value.toolProfile;
+  }
   return Object.keys(filter).length > 0 ? filter : undefined;
 }
 
@@ -608,11 +612,14 @@ function fallbackWorkspaceHealth(analyzer: Analyzer): WorkspaceConfigHealth[] {
   return [...grouped.entries()].map(([workspaceId, sessions]) => {
     const workspaceName = sessions[0]?.workspaceName || workspaceId || 'Workspace';
     const requests = sessions.flatMap(session => session.requests);
+    const toolProfile = harnessToToolProfile(sessions[0]?.harness || '') ?? 'codex';
     return {
       workspaceId,
       workspaceName,
       rootPath: '',
       harness: sessions[0]?.harness || '',
+      toolProfile,
+      activeToolProfiles: [toolProfile],
       configFiles: [],
       hasInstructions: requests.some(request => request.customInstructions.length > 0),
       hasPrompts: false,

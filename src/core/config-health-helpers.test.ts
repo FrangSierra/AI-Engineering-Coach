@@ -20,6 +20,7 @@ import {
   resolveWorkspaceRoot,
 } from './config-health-helpers';
 import { ConfigFileInfo } from './types';
+import { buildToolProfileState } from './tool-profile';
 
 const tempDirs: string[] = [];
 
@@ -238,16 +239,17 @@ describe('computeInstructionQualityScore', () => {
 });
 
 describe('generateWorkspaceSuggestions', () => {
-  it('suggests creating instructions when none exist', () => {
-    const suggestions = generateWorkspaceSuggestions([], null, false);
-    expect(suggestions.some(s => s.includes('copilot-instructions.md'))).toBe(true);
+  it('suggests AGENTS.md for Codex profile when no instructions exist', () => {
+    const suggestions = generateWorkspaceSuggestions([], null, buildToolProfileState('codex', ['Codex']));
+    expect(suggestions.some(s => s.includes('AGENTS.md'))).toBe(true);
+    expect(suggestions.some(s => s.includes('copilot-instructions.md'))).toBe(false);
   });
 
   it('suggests hooks for claude workspace without hooks', () => {
     const files: ConfigFileInfo[] = [
       { relativePath: 'CLAUDE.md', kind: 'claude-md', lines: 10, chars: 100, isMarkdown: true, markdownIssues: [], sizeVerdict: 'compact', lastModified: null },
     ];
-    const suggestions = generateWorkspaceSuggestions(files, null, true);
+    const suggestions = generateWorkspaceSuggestions(files, null, buildToolProfileState('claude', ['Claude Code']));
     expect(suggestions.some(s => s.includes('hooks'))).toBe(true);
   });
 
@@ -255,7 +257,7 @@ describe('generateWorkspaceSuggestions', () => {
     const files: ConfigFileInfo[] = [
       { relativePath: '.github/copilot-instructions.md', kind: 'instruction', lines: 10, chars: 100, isMarkdown: true, markdownIssues: [], sizeVerdict: 'compact', lastModified: null },
     ];
-    const suggestions = generateWorkspaceSuggestions(files, null, false);
+    const suggestions = generateWorkspaceSuggestions(files, null, buildToolProfileState('copilot', ['VS Code']));
     expect(suggestions.some(s => s.includes('prompt'))).toBe(true);
   });
 
@@ -263,8 +265,14 @@ describe('generateWorkspaceSuggestions', () => {
     const files: ConfigFileInfo[] = [
       { relativePath: '.github/copilot-instructions.md', kind: 'instruction', lines: 600, chars: 6000, isMarkdown: true, markdownIssues: [], sizeVerdict: 'oversized', lastModified: null },
     ];
-    const suggestions = generateWorkspaceSuggestions(files, null, false);
+    const suggestions = generateWorkspaceSuggestions(files, null, buildToolProfileState('copilot', ['VS Code']));
     expect(suggestions.some(s => s.includes('600 lines'))).toBe(true);
+  });
+
+  it('does not ask Claude-only workspaces for Copilot files', () => {
+    const suggestions = generateWorkspaceSuggestions([], null, buildToolProfileState('claude', ['Claude Code']));
+    expect(suggestions.some(s => s.includes('CLAUDE.md'))).toBe(true);
+    expect(suggestions.some(s => s.includes('copilot-instructions.md'))).toBe(false);
   });
 });
 

@@ -205,6 +205,13 @@
 - Verification passed: `rtk proxy npx vitest run src/webview/score-drilldown.test.ts src/core/context-management.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. Task changed score explainability UI and supporting calculations but did not change durable product scope, architecture boundaries, privacy behavior, or setup/verification policy.
 - Next task: `M8-06` add tool-profile-aware context scoring.
+- Current task: `M8-06` add tool-profile-aware context scoring.
+- Completed `M8-06`: Context Health now infers the active tool profile from matching harnesses, lets users override it to Codex, Claude Code, GitHub Copilot, OpenCode, or mixed, filters config/readiness scoring to relevant tool files only, and exposes tool-profile summary/recommendation state in localhost UI.
+- Added profile-aware coverage in `src/core/tool-profile.test.ts`, `src/core/config-health-helpers.test.ts`, `src/core/analyzer-config.test.ts`, `src/webview/panel-rpc.test.ts`, `src/local-app/server.test.ts`, and `tests/e2e-local/local-app.spec.ts`.
+- Verification passed: `rtk proxy npx vitest run src/core/tool-profile.test.ts src/core/config-health-helpers.test.ts src/core/analyzer-config.test.ts src/webview/panel-rpc.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because localhost Context Health scoring now has a durable selected/inferred tool-profile contract. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy rules were already current.
+- Tracker decision: set `M8-06` to done and unblocked `M8-07` as next ready task.
+- Next task: `M8-07` remove Copilot-biased MVP recommendations.
 
 ## Working Notes
 

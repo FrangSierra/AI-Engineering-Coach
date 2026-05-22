@@ -176,4 +176,5 @@ export interface DateFilter {
   toDate?: string;
   workspaceId?: string;
   harness?: string;
+  toolProfile?: 'codex' | 'claude' | 'copilot' | 'opencode' | 'mixed';
 }

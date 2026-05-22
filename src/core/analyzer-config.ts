@@ -28,6 +28,14 @@ import {
   buildFileTree,
   readSnippet,
 } from './config-health-helpers';
+import {
+  buildToolProfileState,
+  createToolProfileState,
+  filterConfigFilesForToolProfiles,
+  getToolProfileFromActiveProfiles,
+  hasInstructionFilesForToolProfiles,
+  harnessToToolProfile,
+} from './tool-profile';
 
 export class ConfigAnalyzer extends AnalyzerBase {
   private workspaces: Map<string, Workspace>;
@@ -39,6 +47,7 @@ export class ConfigAnalyzer extends AnalyzerBase {
 
   getConfigHealth(f?: DateFilter): ConfigHealthData {
     const personalSkillFiles = scanPersonalSkillFiles();
+    const toolProfile = buildToolProfileState(f?.toolProfile, this.getFilterHarnesses(f));
     const wsActivity = this.computeWorkspaceActivity(f);
     const cutoffDate = f?.fromDate ?? toDateStr(Date.now() - 90 * 24 * 60 * 60 * 1000);
     const wsHealths = this.getTargetWorkspaceIds(f)
@@ -47,11 +56,17 @@ export class ConfigAnalyzer extends AnalyzerBase {
       .sort((a, b) => b.requestCount - a.requestCount);
     const deduped = this.dedupeWorkspaceHealth(wsHealths);
     const contextProvisionByHarness = this.computeContextProvisionByHarness(f);
-    const agenticReadiness = this.computeAgenticReadiness(deduped, personalSkillFiles.length);
+    const agenticReadiness = this.computeAgenticReadiness(deduped, personalSkillFiles.length, toolProfile.activeProfiles);
     const overallScore = this.computeOverallScore(deduped, contextProvisionByHarness);
-    const contextAntiPatterns = this.deriveContextAntiPatterns(deduped, contextProvisionByHarness);
+    const contextAntiPatterns = this.deriveContextAntiPatterns(deduped, contextProvisionByHarness, toolProfile);
 
-    return { workspaces: deduped, overallScore, agenticReadiness, contextProvisionByHarness, suggestions: [], contextAntiPatterns };
+    return { toolProfile, workspaces: deduped, overallScore, agenticReadiness, contextProvisionByHarness, suggestions: [], contextAntiPatterns };
+  }
+
+  private getFilterHarnesses(f?: DateFilter): string[] {
+    const harnesses = [...new Set(this.filteredSessions(f).map(session => session.harness))];
+    if (harnesses.length === 0 && f?.harness) return [f.harness];
+    return harnesses;
   }
 
   private getTargetWorkspaceIds(f?: DateFilter): string[] {
@@ -76,7 +91,7 @@ export class ConfigAnalyzer extends AnalyzerBase {
     if (analysis.kind === 'unresolved') {
       return this.buildUnresolvedWorkspaceHealth(wsId, ws.name, activity);
     }
-    return this.buildResolvedWorkspaceHealth(wsId, ws.name, activity, analysis.rootPath, analysis.isClaudeWorkspace, analysis.harness);
+    return this.buildResolvedWorkspaceHealth(wsId, ws.name, activity, analysis.rootPath, analysis.harness, f?.toolProfile);
   }
 
   private shouldSkipWorkspace(
@@ -94,14 +109,14 @@ export class ConfigAnalyzer extends AnalyzerBase {
     ws: Workspace,
     activity: { sessionCount: number; requestCount: number; lastTimestamp: number | null; lastDate: string | null; harness: string } | undefined,
     f?: DateFilter,
-  ): { kind: 'resolved'; rootPath: string; isClaudeWorkspace: boolean; harness: string } | { kind: 'unresolved' } | null {
+  ): { kind: 'resolved'; rootPath: string; harness: string } | { kind: 'unresolved' } | null {
     const rootPath = resolveWorkspaceRoot(wsId, ws);
     if (!rootPath) return f?.workspaceId ? { kind: 'unresolved' } : null;
 
     const isClaudeWorkspace = wsId.startsWith('claude-');
     const harness = activity?.harness || (isClaudeWorkspace ? 'Claude Code' : 'Local Agent');
     if (f?.harness && harness !== f.harness) return null;
-    return { kind: 'resolved', rootPath, isClaudeWorkspace, harness };
+    return { kind: 'resolved', rootPath, harness };
   }
 
   private buildResolvedWorkspaceHealth(
@@ -109,11 +124,13 @@ export class ConfigAnalyzer extends AnalyzerBase {
     workspaceName: string,
     activity: { sessionCount: number; requestCount: number; lastTimestamp: number | null; lastDate: string | null; harness: string } | undefined,
     rootPath: string,
-    isClaudeWorkspace: boolean,
     harness: string,
+    selectedProfile?: DateFilter['toolProfile'],
   ): WorkspaceConfigHealth {
-    const configFiles = scanConfigFiles(rootPath);
-    const hookCoverage = isClaudeWorkspace ? analyzeHookCoverage(rootPath) : null;
+    const rawConfigFiles = scanConfigFiles(rootPath);
+    const profileState = buildToolProfileState(selectedProfile, harness.split(', '));
+    const configFiles = filterConfigFilesForToolProfiles(rawConfigFiles, profileState.activeProfiles);
+    const hookCoverage = profileState.activeProfiles.includes('claude') ? analyzeHookCoverage(rootPath) : null;
     const staleStatus = this.getStaleStatus(configFiles, activity);
 
     return {
@@ -121,8 +138,10 @@ export class ConfigAnalyzer extends AnalyzerBase {
       workspaceName,
       rootPath,
       harness,
+      toolProfile: profileState.effective,
+      activeToolProfiles: profileState.activeProfiles,
       configFiles,
-      hasInstructions: configFiles.some(cf => cf.kind === 'instruction' || cf.kind === 'claude-md'),
+      hasInstructions: hasInstructionFilesForToolProfiles(configFiles, profileState.activeProfiles),
       hasPrompts: configFiles.some(cf => cf.kind === 'prompt'),
       hasAgents: configFiles.some(cf => cf.kind === 'agent'),
       hasSkills: configFiles.some(cf => cf.kind === 'skill'),
@@ -130,7 +149,7 @@ export class ConfigAnalyzer extends AnalyzerBase {
       progressiveDisclosureScore: computeProgressiveDisclosureScore(configFiles),
       instructionQualityScore: computeInstructionQualityScore(configFiles),
       hookCoverage,
-      suggestions: generateWorkspaceSuggestions(configFiles, hookCoverage, isClaudeWorkspace),
+      suggestions: generateWorkspaceSuggestions(configFiles, hookCoverage, profileState),
       sessionCount: activity?.sessionCount ?? 0,
       requestCount: activity?.requestCount ?? 0,
       lastActivity: activity?.lastTimestamp ?? null,
@@ -144,11 +163,14 @@ export class ConfigAnalyzer extends AnalyzerBase {
     workspaceName: string,
     activity: { sessionCount: number; requestCount: number; lastTimestamp: number | null; lastDate: string | null; harness: string } | undefined,
   ): WorkspaceConfigHealth {
+    const activeProfile = harnessToToolProfile(activity?.harness || '') ?? 'codex';
     return {
       workspaceId: wsId,
       workspaceName,
       rootPath: '',
       harness: activity?.harness || 'Local Agent',
+      toolProfile: activeProfile,
+      activeToolProfiles: [activeProfile],
       configFiles: [],
       hasInstructions: false,
       hasPrompts: false,
@@ -196,12 +218,19 @@ export class ConfigAnalyzer extends AnalyzerBase {
         const prev = deduped[existing];
         prev.requestCount += workspace.requestCount;
         prev.sessionCount += workspace.sessionCount;
+        prev.hasInstructions = prev.hasInstructions || workspace.hasInstructions;
+        prev.hasPrompts = prev.hasPrompts || workspace.hasPrompts;
+        prev.hasAgents = prev.hasAgents || workspace.hasAgents;
+        prev.hasSkills = prev.hasSkills || workspace.hasSkills;
+        prev.hasHooks = prev.hasHooks || workspace.hasHooks;
         if (workspace.lastActivity && (!prev.lastActivity || workspace.lastActivity > prev.lastActivity)) {
           prev.lastActivity = workspace.lastActivity;
         }
         if (workspace.harness !== prev.harness) {
           prev.harness = prev.harness + ', ' + workspace.harness;
         }
+        prev.activeToolProfiles = [...new Set([...prev.activeToolProfiles, ...workspace.activeToolProfiles])];
+        prev.toolProfile = getToolProfileFromActiveProfiles(prev.activeToolProfiles);
         continue;
       }
       seenRoots.set(workspace.rootPath, deduped.length);
@@ -263,8 +292,16 @@ export class ConfigAnalyzer extends AnalyzerBase {
   private deriveContextAntiPatterns(
     wsHealths: WorkspaceConfigHealth[],
     contextProvision: Record<string, ContextProvisionScore>,
+    toolProfile: ConfigHealthData['toolProfile'],
   ): AntiPattern[] {
     const patterns: AntiPattern[] = [];
+    const primaryInstructionSuggestion = toolProfile.activeProfiles.includes('claude') && toolProfile.activeProfiles.length === 1
+      ? 'Add CLAUDE.md to your active workspaces so Claude Code loads repo-specific rules quickly.'
+      : toolProfile.activeProfiles.includes('copilot') && toolProfile.activeProfiles.length === 1
+        ? 'Add .github/copilot-instructions.md or scoped .github/instructions/*.instructions.md to your active workspaces.'
+        : toolProfile.activeProfiles.length > 1
+          ? 'Keep AGENTS.md for shared guidance, then add tool-specific entry points only for tools you actively use.'
+          : 'Add AGENTS.md to your active workspaces so every session starts with project-specific guidance.';
 
     const activeNoContext = wsHealths.filter(w => w.requestCount >= 100 && !w.hasInstructions);
     if (activeNoContext.length > 0) {
@@ -284,7 +321,7 @@ export class ConfigAnalyzer extends AnalyzerBase {
         group: 'tool-mastery',
         occurrences: activeNoContext.length,
         description: `${activeNoContext.length} workspace(s) with 100+ requests have no instruction files. Without context files, every prompt starts from scratch.`,
-        suggestion: 'Add .github/copilot-instructions.md (for VS Code) or CLAUDE.md (for Claude Code) to your most active workspaces. This is the single highest-leverage action for better AI outputs.',
+        suggestion: primaryInstructionSuggestion,
         examples: activeNoContext.slice(0, 5).map(w => `${w.workspaceName} (${w.requestCount} requests, ${w.harness})`),
         details,
         weeklyHist: { labels: [], counts: [] },
@@ -343,7 +380,7 @@ export class ConfigAnalyzer extends AnalyzerBase {
           group: 'tool-mastery',
           occurrences: score.totalRequests,
           description: `${harness}: ${score.totalRequests} requests with context score ${score.score}/100. Only ${fileRefPct}% include file references, ${instrPct}% use custom instructions.`,
-          suggestion: `In ${harness}, reference files with #file, add .instructions.md files, and use skills/prompts to provide richer context.`,
+          suggestion: this.contextProvisionSuggestionForHarness(harness),
           examples: [],
           details: provDetails,
           weeklyHist: { labels: [], counts: [] },
@@ -352,6 +389,21 @@ export class ConfigAnalyzer extends AnalyzerBase {
     }
 
     return patterns;
+  }
+
+  private contextProvisionSuggestionForHarness(harness: string): string {
+    const profile = harnessToToolProfile(harness);
+    switch (profile) {
+      case 'claude':
+        return `In ${harness}, reference repo files, add CLAUDE.md imports, and use Claude skills/tools to provide richer context.`;
+      case 'copilot':
+        return `In ${harness}, reference files with #file, add .github/instructions files, and use prompts/agents to provide richer context.`;
+      case 'opencode':
+        return `In ${harness}, reference repo files, keep AGENTS.md current, and use prompts/skills for richer context.`;
+      case 'codex':
+      default:
+        return `In ${harness}, reference repo files, keep AGENTS.md current, and use prompts/skills to provide richer context.`;
+    }
   }
 
   private computeContextProvisionByHarness(f?: DateFilter): Record<string, ContextProvisionScore> {
@@ -451,7 +503,11 @@ export class ConfigAnalyzer extends AnalyzerBase {
     return result;
   }
 
-  private computeAgenticReadiness(wsHealths: WorkspaceConfigHealth[], personalSkillCount: number): AgenticReadinessScore {
+  private computeAgenticReadiness(
+    wsHealths: WorkspaceConfigHealth[],
+    personalSkillCount: number,
+    activeProfiles: ConfigHealthData['toolProfile']['activeProfiles'],
+  ): AgenticReadinessScore {
     if (wsHealths.length === 0) return { score: 0, signals: [] };
 
     const signals: AgenticReadinessSignal[] = [];
@@ -498,10 +554,13 @@ export class ConfigAnalyzer extends AnalyzerBase {
     const withHooks = wsHealths.filter(w => w.hasHooks).length;
     signals.push({
       id: 'hooks', label: 'Hooks (Pre/Post)',
+      applicable: activeProfiles.includes('claude'),
       present: withHooks > 0, weight: 10,
-      detail: withHooks > 0
-        ? `${withHooks} workspace(s) have hook configurations`
-        : 'No hooks configured',
+      detail: activeProfiles.includes('claude')
+        ? withHooks > 0
+          ? `${withHooks} workspace(s) have hook configurations`
+          : 'No hooks configured'
+        : 'Not applicable for the active tool profile',
     });
 
     let devcontainerFound = false;
@@ -551,8 +610,9 @@ export class ConfigAnalyzer extends AnalyzerBase {
         : `${staleCount} workspace(s) have stale or missing context files`,
     });
 
-    const maxScore = signals.reduce((sum, sig) => sum + sig.weight, 0);
-    const earned = signals.filter(sig => sig.present).reduce((sum, sig) => sum + sig.weight, 0);
+    const applicableSignals = signals.filter(sig => sig.applicable !== false);
+    const maxScore = applicableSignals.reduce((sum, sig) => sum + sig.weight, 0);
+    const earned = applicableSignals.filter(sig => sig.present).reduce((sum, sig) => sum + sig.weight, 0);
     const score = maxScore > 0 ? Math.round((earned / maxScore) * 100) : 0;
 
     return { score, signals };
