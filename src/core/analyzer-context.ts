@@ -13,6 +13,7 @@ import {
   AntiPattern,
   OccurrenceDetail,
   ContextManagementData,
+  ContextScoreHistoryPoint,
   ContextVerdictThresholds,
   WorkspaceContextScore,
   ContextTrend,
@@ -176,6 +177,7 @@ export class ContextAnalyzer extends AnalyzerBase {
     const sessionsWithTokenData = workspaceAnalyses.reduce((sum, analysis) => sum + analysis.sessionCount, 0);
     const overallScore = this.computeOverallWorkspaceScore(workspaces);
     const trend = this.buildWeeklyTrend(sessions, thresholds);
+    const scoreHistory = this.buildScoreHistory(sessions);
     const workspaceTrend = this.buildWorkspaceTrend(sessions, trend.map(t => t.label), workspaces);
     const antiPatterns = this.detectContextAntiPatterns(sessions, thresholds);
     const tips = this.generateTips(workspaces, totalCompactions, overallScore, thresholds);
@@ -186,6 +188,7 @@ export class ContextAnalyzer extends AnalyzerBase {
       thresholds,
       workspaces,
       trend,
+      scoreHistory,
       workspaceTrend,
       totalCompactions,
       fullCompactions,
@@ -402,6 +405,41 @@ export class ContextAnalyzer extends AnalyzerBase {
         sessionsOverThreshold: w.overThreshold,
       };
     });
+  }
+
+  private buildScoreHistory(sessions: Session[]): ContextScoreHistoryPoint[] {
+    const weekSessions = new Map<string, Session[]>();
+
+    for (const session of sessions) {
+      const firstTimestamp = session.requests.find(request => request.timestamp != null)?.timestamp;
+      if (firstTimestamp == null) continue;
+      const date = new Date(firstTimestamp);
+      const day = date.getDay() || 7;
+      const monday = new Date(date);
+      monday.setDate(date.getDate() - day + 1);
+      const label = toDateStr(monday.getTime());
+      if (!weekSessions.has(label)) weekSessions.set(label, []);
+      weekSessions.get(label)!.push(session);
+    }
+
+    return [...weekSessions.keys()]
+      .sort()
+      .map(label => {
+        const weekData = this.buildWeeklyScorePoint(weekSessions.get(label) ?? []);
+        return weekData ? { label, score: weekData.score } : null;
+      })
+      .filter((point): point is ContextScoreHistoryPoint => point !== null);
+  }
+
+  private buildWeeklyScorePoint(weekSessions: Session[]): { score: number } | null {
+    if (weekSessions.length === 0) return null;
+    const thresholds = this.computeVerdictThresholds(weekSessions);
+    const workspaces = Array.from(this.groupSessionsByWorkspace(weekSessions).values())
+      .map(group => this.analyzeWorkspace(group.ws, group.sessions, thresholds))
+      .filter((analysis): analysis is NonNullable<typeof analysis> => analysis !== null)
+      .map(analysis => analysis.workspace);
+    if (workspaces.length === 0) return null;
+    return { score: this.computeOverallWorkspaceScore(workspaces) };
   }
 
   /**

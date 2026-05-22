@@ -836,6 +836,8 @@ describe('Analyzer.getContextManagement integration', () => {
     expect(data).toBeDefined();
     expect(data.overallScore).toBeGreaterThan(0);
     expect(data.workspaces).toHaveLength(1);
+    expect(data.scoreHistory).toHaveLength(1);
+    expect(data.scoreHistory[0].score).toBe(data.overallScore);
   });
 
   it('date filter narrows results', () => {
@@ -860,6 +862,33 @@ describe('Analyzer.getContextManagement integration', () => {
     const filtered = analyzer.getContextManagement({ fromDate: '2025-01-01' });
     expect(filtered.totalSessions).toBe(1);
     expect(filtered.workspaces[0].avgPromptTokens).toBe(20_000);
+  });
+
+  it('builds weekly score history across comparable periods', () => {
+    const weekOne = new Date(2025, 4, 5, 10).getTime();
+    const weekTwo = new Date(2025, 4, 12, 10).getTime();
+    const analyzer = new Analyzer([
+      sess({
+        sessionId: 'score-week-1',
+        creationDate: weekOne,
+        lastMessageDate: weekOne,
+        requests: flatTokenRequests(6, 18_000, weekOne),
+      }),
+      sess({
+        sessionId: 'score-week-2',
+        creationDate: weekTwo,
+        lastMessageDate: weekTwo,
+        requests: flatTokenRequests(6, 88_000, weekTwo),
+      }),
+    ]);
+
+    const data = analyzer.getContextManagement();
+
+    expect(data.scoreHistory).toEqual([
+      { label: '2025-05-05', score: expect.any(Number) },
+      { label: '2025-05-12', score: expect.any(Number) },
+    ]);
+    expect(data.scoreHistory[0].score).toBeGreaterThan(data.scoreHistory[1].score);
   });
 });
 

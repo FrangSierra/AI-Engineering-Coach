@@ -5,7 +5,7 @@
 
 /* Anti-Patterns page -- merged view with health scores, findings, and rule configuration. */
 
-import { DateFilter, PracticeGroup, PRACTICE_GROUPS } from '../core/types';
+import { DateFilter, PracticeGroup, PRACTICE_GROUPS, ContextManagementData } from '../core/types';
 import type { RuleSource } from '../core/types/rule-types';
 import { rpc, el, COLORS, scoreColor, scoreLabel } from './shared';
 import { html, render, type ComponentChildren, ScoreRing, PctBadge } from './render';
@@ -13,6 +13,7 @@ import { consumeNavHint } from './app';
 import { renderCoverageHeatmap } from './page-antipatterns-heatmap';
 import { openRuleEditor, wireRuleEditorModal } from './page-antipatterns-editor';
 import { renderDslReferenceContent } from './page-dsl-reference';
+import { renderScoreDrilldown, summarizeScoreHistory } from './score-drilldown';
 
 /* ── Interfaces ── */
 
@@ -217,9 +218,10 @@ function thresholdRow(key: string, value: number, ruleId: string): ComponentChil
 /* ── Main render ── */
 
 export async function renderAntiPatterns(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
-  const [apData, ruleData] = await Promise.all([
+  const [apData, ruleData, contextManagement] = await Promise.all([
     rpc<ApData>('getAntiPatterns', currentFilter as Record<string, unknown>),
     rpc<RuleEditorData>('getRuleEditor', currentFilter as Record<string, unknown>),
+    rpc<ContextManagementData>('getContextManagement', { filter: currentFilter } as Record<string, unknown>),
   ]);
 
   const patterns = apData.patterns || [];
@@ -276,9 +278,15 @@ export async function renderAntiPatterns(container: HTMLElement, currentFilter: 
                 : g.topIssue
                   ? html`<div class="ap-score-tip">${g.topIssue}</div>`
                   : html`<div class="ap-score-tip muted">No issues detected</div>`}
+              <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                <button type="button" class="ap-score-detail-btn" data-score-detail=${g.group} style="padding:6px 10px;border-radius:999px;border:1px solid rgba(88,166,255,0.24);background:rgba(88,166,255,0.08);color:${COLORS.blue};font-size:11px;font-weight:600;cursor:pointer;">
+                  Why this score?
+                </button>
+              </div>
             </div>`;
         })}
       </div>
+      <div id="apScoreDrilldown"></div>
       <div id="apDetails" style="margin-top: 1.5rem;"></div>
     </div>
 
@@ -533,7 +541,7 @@ export async function renderAntiPatterns(container: HTMLElement, currentFilter: 
   </div>`, container);
 
   // Render findings
-  renderFindings(container, scores, grouped, apData);
+  renderFindings(container, scores, grouped, apData, contextManagement);
 
   // Wire tab switching
   wireTabBar(container);
@@ -566,10 +574,11 @@ function renderFindings(
   container: HTMLElement,
   scores: GroupScore[],
   grouped: Map<PracticeGroup, ApPattern[]>,
-  _apData: ApData,
+  apData: ApData,
+  contextManagement: ContextManagementData,
 ): void {
   const detailsContainer = container.querySelector('#apDetails')!;
-  const allGroupKeys: PracticeGroup[] = ['prompt-quality', 'session-hygiene', 'code-review', 'tool-mastery'];
+  const allGroupKeys: PracticeGroup[] = ['prompt-quality', 'session-hygiene', 'code-review', 'tool-mastery', 'context-management'];
 
   for (const groupKey of allGroupKeys) {
     const gs = scores.find(s => s.group === groupKey);
@@ -643,7 +652,68 @@ function renderFindings(
   }
 
   // Wire AI "Why?" explainer buttons (delegated)
-  wireExplainButtons(container, _apData);
+  wireExplainButtons(container, apData);
+  wireScoreDrilldowns(container, scores, apData, contextManagement);
+}
+
+function wireScoreDrilldowns(
+  container: HTMLElement,
+  scores: GroupScore[],
+  apData: ApData,
+  contextManagement: ContextManagementData,
+): void {
+  for (const button of container.querySelectorAll<HTMLButtonElement>('.ap-score-detail-btn')) {
+    button.addEventListener('click', () => {
+      const group = button.dataset.scoreDetail as PracticeGroup | undefined;
+      if (!group) return;
+      renderScoreDetail(container, group, scores, apData, contextManagement);
+    });
+  }
+}
+
+function renderScoreDetail(
+  container: HTMLElement,
+  group: PracticeGroup,
+  scores: GroupScore[],
+  apData: ApData,
+  contextManagement: ContextManagementData,
+): void {
+  const detailEl = container.querySelector<HTMLElement>('#apScoreDrilldown');
+  if (!detailEl) return;
+  const groupScore = scores.find(entry => entry.group === group);
+  if (!groupScore) return;
+
+  const historyLabels = group === 'context-management' && contextManagement.scoreHistory.length > 0
+    ? contextManagement.scoreHistory.map(point => point.label)
+    : apData.weeklyScores.labels;
+  const historyValues = group === 'context-management' && contextManagement.scoreHistory.length > 0
+    ? contextManagement.scoreHistory.map(point => point.score)
+    : apData.weeklyScores.series.find(series => series.group === group)?.scores ?? [];
+  const summary = summarizeScoreHistory(historyLabels, historyValues, { label: 'Current score', value: groupScore.score }, 6);
+  const deltaColor = summary.delta > 0 ? COLORS.green : summary.delta < 0 ? COLORS.red : COLORS.muted;
+  const evidence = group === 'context-management' && contextManagement.antiPatterns.length > 0
+    ? contextManagement.antiPatterns.slice(0, 3).map(pattern => `${pattern.name}: ${pattern.suggestion}`)
+    : apData.patterns
+      .filter(pattern => pattern.group === group)
+      .slice(0, 3)
+      .map(pattern => `${pattern.name}: ${pattern.suggestion}`);
+
+  render(renderScoreDrilldown({
+    testId: `anti-patterns-${group}`,
+    title: `${PRACTICE_GROUPS[group]} score detail`,
+    subtitle: `Use this to compare the current score with the latest weekly movement and the specific findings that pushed the score down.`,
+    metrics: [
+      { label: 'Current score', value: `${groupScore.score}/100`, accent: scoreColor(groupScore.score) },
+      { label: summary.current.label, value: `${summary.current.value}/100`, accent: scoreColor(summary.current.value) },
+      { label: summary.previous?.label || 'Previous period', value: summary.previous ? `${summary.previous.value}/100` : 'n/a', accent: summary.previous ? scoreColor(summary.previous.value) : COLORS.muted },
+      { label: 'Delta', value: `${summary.delta > 0 ? '+' : ''}${summary.delta} pts`, accent: deltaColor },
+    ],
+    historyTitle: 'Recent weekly scores',
+    history: summary.history,
+    evidenceTitle: 'Score drivers',
+    evidence: [...groupScore.improvements.slice(0, 2), ...evidence].slice(0, 4),
+    emptyEvidence: groupScore.topIssue || 'No active findings for this group.',
+  }), detailEl);
 }
 
 async function explainOccurrence(
@@ -1230,4 +1300,3 @@ function renderLayerStatus(layers: RuleLayerInfo[], layerName: string): Componen
   if (!info.exists) return html`<span class="rule-help-status rule-help-missing">Directory not found</span>`;
   return html`<span class="rule-help-status rule-help-ok">${info.ruleCount} rule${info.ruleCount !== 1 ? 's' : ''} loaded</span>`;
 }
-

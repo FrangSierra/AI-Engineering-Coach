@@ -43,6 +43,11 @@ export interface ContextTrend {
   sessionsOverThreshold: number;
 }
 
+export interface ContextScoreHistoryPoint {
+  label: string;
+  score: number;
+}
+
 /** Per-workspace weekly utilization data for the trend chart "per-workspace" view */
 export interface WorkspaceTrendSeries {
   workspaceName: string;
@@ -108,6 +113,8 @@ export interface ContextManagementData {
   workspaces: WorkspaceContextScore[];
   /** Weekly trend data */
   trend: ContextTrend[];
+  /** Weekly context-management score history */
+  scoreHistory: ContextScoreHistoryPoint[];
   /** Per-workspace weekly trend (top 10 by request volume) */
   workspaceTrend: WorkspaceTrendSeries[];
   /** Total compaction events observed */

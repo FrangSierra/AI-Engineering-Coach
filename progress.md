@@ -200,6 +200,11 @@
 - Tracker update: added `M8-10` Token Economy data model, `M8-11` savings estimators, and `M8-12` Token Economy dashboard. Renamed final MVP trust/value pass to `M8-13` and blocked `P2-01` on `M8-13`, so release/Phase 2 cannot proceed until Token Economy is implemented and audited.
 - Docs-memory decision: added `docs/TOKEN_ECONOMY.md` as the source of truth for Token Economy metrics, confidence labels, privacy rules, and implementation phases. Updated `docs/PRODUCT.md` because MVP scope now includes Token Economy.
 - Next task remains `M8-05` add score history drilldowns; after that, complete `M8-06` through `M8-13` before Phase 2.
+- Current task: `M8-05` add score history drilldowns.
+- Completed `M8-05`: added shared score drilldown helpers, weekly Context Management score history, dashboard and Anti-Patterns score detail panels, Context Health previous-period comparison panels, and Context Management score drilldowns with evidence.
+- Verification passed: `rtk proxy npx vitest run src/webview/score-drilldown.test.ts src/core/context-management.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. Task changed score explainability UI and supporting calculations but did not change durable product scope, architecture boundaries, privacy behavior, or setup/verification policy.
+- Next task: `M8-06` add tool-profile-aware context scoring.
 
 ## Working Notes
 

@@ -12,7 +12,7 @@ const IMAGE_SESSION_FIXTURE_PATH = join(process.cwd(), 'tests', 'fixtures', 'ima
 function makeRequest(overrides: Partial<SessionRequest> = {}): SessionRequest {
   return {
     requestId: 'req-1',
-    timestamp: Date.UTC(2026, 0, 2, 10),
+    timestamp: Date.UTC(2026, 4, 2, 10),
     messageText: 'Implement dashboard API',
     responseText: 'Done',
     isCanceled: false,
@@ -33,8 +33,8 @@ function makeRequest(overrides: Partial<SessionRequest> = {}): SessionRequest {
     userCode: [],
     aiCode: [{ language: 'typescript', loc: 12 }],
     toolConfirmations: [],
-    promptTokens: null,
-    completionTokens: null,
+    promptTokens: 18_000,
+    completionTokens: 1_200,
     cacheReadTokens: null,
     cacheWriteTokens: null,
     compaction: null,
@@ -52,8 +52,8 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     workspaceName: 'coach-fixture',
     location: 'local',
     harness: 'Codex',
-    creationDate: Date.UTC(2026, 0, 2, 9),
-    lastMessageDate: Date.UTC(2026, 0, 3, 11),
+    creationDate: Date.UTC(2026, 4, 2, 9),
+    lastMessageDate: Date.UTC(2026, 4, 3, 11),
     requestCount: requests.length,
     requests,
     ...overrides,
@@ -78,32 +78,36 @@ function makeFixtureCore(): CorePublicApi {
                   requestId: 'req-1',
                   messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
+                  promptTokens: 14_000,
                   variableKinds: { image: 1 },
                 }),
                 makeRequest({
                   requestId: 'req-2',
-                  timestamp: Date.UTC(2026, 0, 3, 11),
+                  timestamp: Date.UTC(2026, 4, 3, 11),
                   messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
+                  promptTokens: 22_000,
                 }),
               ],
             }),
             makeSession({
               sessionId: 'skill-sess-2',
-              creationDate: Date.UTC(2026, 0, 4, 9),
-              lastMessageDate: Date.UTC(2026, 0, 4, 11),
+              creationDate: Date.UTC(2026, 4, 12, 9),
+              lastMessageDate: Date.UTC(2026, 4, 13, 11),
               requests: [
                 makeRequest({
                   requestId: 'req-3',
-                  timestamp: Date.UTC(2026, 0, 4, 10),
+                  timestamp: Date.UTC(2026, 4, 12, 10),
                   messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
+                  promptTokens: 26_000,
                 }),
                 makeRequest({
                   requestId: 'req-4',
-                  timestamp: Date.UTC(2026, 0, 4, 11),
+                  timestamp: Date.UTC(2026, 4, 13, 11),
                   messageText: 'Package coach extension build workflow with jquery',
                   messageLength: 38,
+                  promptTokens: 31_000,
                 }),
               ],
             }),
@@ -228,6 +232,9 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('#content')).toContainText('Requests');
   await expect(page.locator('#content')).toContainText('Dashboard vibes sampled across 5 dimensions');
   await expect(page.locator('#content')).toContainText('Context Management');
+  await page.locator('.dash-score-detail-btn[data-score-detail="tool-mastery"]').click();
+  await expect(page.locator('[data-score-drilldown="dashboard-tool-mastery"]')).toContainText('Current score');
+  await expect(page.locator('[data-score-drilldown="dashboard-tool-mastery"]')).toContainText('Delta');
 
   await page.locator('[data-page="timeline"]').click();
   await expect(page.locator('#content')).toContainText('Timeline');
@@ -254,6 +261,9 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('[data-page="anti-patterns"]').click();
   await expect(page.locator('#content')).toContainText('Anti-Patterns');
   await expect(page.locator('.ap-score-card[data-group="context-management"]')).toContainText('Context Management');
+  await page.locator('.ap-score-detail-btn[data-score-detail="tool-mastery"]').click();
+  await expect(page.locator('[data-score-drilldown="anti-patterns-tool-mastery"]')).toContainText('Current score');
+  await expect(page.locator('[data-score-drilldown="anti-patterns-tool-mastery"]')).toContainText('Score drivers');
   await page.locator('.ap-tab[data-tab="rules"]').click();
   await expect(page.locator('#content')).toContainText('Rules');
   await expect(page.locator('#content')).toContainText('Built-in');
@@ -261,6 +271,13 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('[data-page="config-health"]').click();
   await expect(page.locator('#content')).toContainText('Context Health');
   await expect(page.locator('#content')).toContainText('Workspace Context Map');
+  await page.locator('#ctxScoreCard').click();
+  await expect(page.locator('[data-score-drilldown="context-health-overall"]')).toContainText('Previous period');
+  await page.locator('#ctxSubTabMgmt').click();
+  await expect(page.locator('#content')).toContainText('Context Utilization Trend');
+  await page.locator('#ctxMgmtScoreCard').click();
+  await expect(page.locator('[data-score-drilldown="context-management-overall"]')).toContainText('Current score');
+  await expect(page.locator('[data-score-drilldown="context-management-overall"]')).toContainText('Main causes');
 
   await page.locator('[data-page="rule-playground"]').click();
   await expect(page.locator('#content')).toContainText('Rule Playground');

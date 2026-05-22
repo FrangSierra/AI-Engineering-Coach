@@ -251,9 +251,9 @@
       "name": "Add score history drilldowns",
       "description": "Make dashboard, Anti-Patterns, Context Health, and Context Management scores explain current values and show previous-period trend/history so users can tell whether they are improving.",
       "dependencies": ["M8-04"],
-      "status": "ready",
+      "status": "done",
       "verification": "Playwright verifies each score card or chart has a drilldown/detail state with current value, previous comparable period, delta, and underlying evidence; unit tests cover period comparison calculations.",
-      "evidence": ""
+      "evidence": "2026-05-22: Added shared score drilldown helpers, weekly Context Management score history, dashboard/Anti-Patterns/Context Health/Context Management detail panels, and localhost drilldown coverage. Verified with `rtk proxy npx vitest run src/webview/score-drilldown.test.ts src/core/context-management.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and `rtk node -e \"JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')\"`."
     },
     {
       "id": "M8-06",
@@ -261,7 +261,7 @@
       "name": "Add tool-profile-aware context scoring",
       "description": "Let users select or confirm their active AI coding tools, then make Context Health scoring, hardening checks, and suggestions fit Codex, Claude Code, GitHub Copilot, OpenCode, or mixed usage instead of assuming Copilot/GitHub.",
       "dependencies": ["M8-05"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests prove Codex-only workspaces are not penalized for missing CLAUDE.md or Copilot files, Claude-only workspaces are not penalized for missing Copilot files, Copilot-specific checks apply only when Copilot is selected or inferred, and mixed profiles combine relevant checks without double-counting. Playwright verifies the local app exposes the selected/inferred tool profile and tool-specific recommendation state.",
       "evidence": ""
     },

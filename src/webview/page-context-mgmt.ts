@@ -9,6 +9,7 @@
 import { DateFilter, ContextManagementData, ContextVerdictThresholds, WorkspaceContextScore, WorkspaceContextSessionsData, SessionContextDetail } from '../core/types';
 import { rpc, COLORS, createChart, destroyChartById, formatNum, PALETTE } from './shared';
 import { html, render, StatCard, CanvasEl, ComponentChildren } from './render';
+import { renderScoreDrilldown, summarizeScoreHistory } from './score-drilldown';
 
 const VERDICT_COLORS: Record<string, string> = {
   optimal: COLORS.green,
@@ -69,9 +70,12 @@ export async function renderContextManagement(container: HTMLElement, currentFil
   render(html`
     <div>
       <div class="stat-grid">
-        <${StatCard} label="Context Score" value=${data.overallScore + '/100'} accent=${scoreColor} />
+        <button id="ctxMgmtScoreCard" type="button" style="padding:0;border:none;background:none;text-align:inherit;cursor:pointer;">
+          <${StatCard} label="Context Score" value=${data.overallScore + '/100'} accent=${scoreColor} />
+        </button>
         <${StatCard} label="Compactions" value=${compactionLabel} accent=${data.totalCompactions > 10 ? COLORS.red : data.totalCompactions > 0 ? COLORS.yellow : COLORS.green} />
       </div>
+      <div id="ctxMgmtScoreDetail"></div>
 
       ${renderTips(data.tips)}
 
@@ -91,6 +95,10 @@ export async function renderContextManagement(container: HTMLElement, currentFil
       <div id="ctxMgmtWsTable"></div>
     </div>
   `, container);
+
+  document.getElementById('ctxMgmtScoreCard')?.addEventListener('click', () => {
+    renderContextManagementScoreDetail(container, data);
+  });
 
   // Trend chart rendering
   const trendLabels = data.trend.map(t => t.label);
@@ -441,6 +449,45 @@ export async function renderContextManagement(container: HTMLElement, currentFil
   };
   updateTable();
 
+}
+
+function renderContextManagementScoreDetail(container: HTMLElement, data: ContextManagementData): void {
+  const detailEl = container.querySelector<HTMLElement>('#ctxMgmtScoreDetail');
+  if (!detailEl) return;
+  const currentScoreColor = data.overallScore >= 70 ? COLORS.green : data.overallScore >= 40 ? COLORS.yellow : COLORS.red;
+  const summary = summarizeScoreHistory(
+    data.scoreHistory.map(point => point.label),
+    data.scoreHistory.map(point => point.score),
+    { label: 'Current score', value: data.overallScore },
+    6,
+  );
+  const deltaColor = summary.delta > 0 ? COLORS.green : summary.delta < 0 ? COLORS.red : COLORS.muted;
+  const evidence = [
+    ...data.workspaces
+      .slice()
+      .sort((a, b) => a.score - b.score)
+      .slice(0, 2)
+      .map(workspace => `${workspace.workspaceName}: ${workspace.score}/100, ${workspace.avgUtilization.toFixed(1)}% avg utilization, ${workspace.compactionCount} compactions.`),
+    ...data.antiPatterns.slice(0, 2).map(pattern => `${pattern.name}: ${pattern.suggestion}`),
+    ...data.tips.slice(0, 2),
+  ].slice(0, 4);
+
+  render(renderScoreDrilldown({
+    testId: 'context-management-overall',
+    title: 'Context Management score detail',
+    subtitle: 'Compare the full-range score with recent weekly context-management scores. Low scores usually track sustained context bloat, saturation, or compaction churn.',
+    metrics: [
+      { label: 'Current score', value: `${data.overallScore}/100`, accent: currentScoreColor },
+      { label: summary.current.label, value: `${summary.current.value}/100`, accent: summary.current.value >= 70 ? COLORS.green : summary.current.value >= 40 ? COLORS.yellow : COLORS.red },
+      { label: summary.previous?.label || 'Previous period', value: summary.previous ? `${summary.previous.value}/100` : 'n/a', accent: summary.previous ? (summary.previous.value >= 70 ? COLORS.green : summary.previous.value >= 40 ? COLORS.yellow : COLORS.red) : COLORS.muted },
+      { label: 'Delta', value: `${summary.delta > 0 ? '+' : ''}${summary.delta} pts`, accent: deltaColor },
+    ],
+    historyTitle: 'Recent weekly scores',
+    history: summary.history,
+    evidenceTitle: 'Main causes',
+    evidence,
+    emptyEvidence: 'No limited workspaces or context anti-patterns detected.',
+  }), detailEl);
 }
 
 function renderSessionTokenChart(chartId: string, s: SessionContextDetail, ctxWindow: number, thresholds: ContextVerdictThresholds): void {

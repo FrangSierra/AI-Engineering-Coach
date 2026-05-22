@@ -7,9 +7,10 @@
 
 import { DateFilter, ConfigHealthData, WorkspaceConfigHealth, ConfigFileInfo, ContextProvisionScore, HookCoverageInfo, AgenticReadinessScore, ContextReviewResult, ContextReviewFinding } from '../core/types';
 import { TOKEN_DATA_AVAILABLE_FROM } from '../core/constants';
-import { rpc, COLORS, Chart, trackChart, destroyCharts } from './shared';
+import { rpc, COLORS, Chart, trackChart, destroyCharts, scoreColor } from './shared';
 import { html, render, StatCard, ComponentChildren } from './render';
 import { renderContextManagement } from './page-context-mgmt';
+import { buildComparablePeriodFilters, renderScoreDrilldown } from './score-drilldown';
 
 /* Harness colors */
 const HC: Record<string, string> = { 'Local Agent': '#007acc', 'Local Agent (Insiders)': '#24bfa5', 'Xcode': '#147efb', 'Claude Code': '#d97706', 'GitHub Copilot CLI': '#8b5cf6', 'Codex CLI': '#ec4899', 'OpenCode': '#10b981' };
@@ -209,6 +210,8 @@ export async function renderConfigHealth(container: HTMLElement, currentFilter: 
 
 async function renderConfigQuality(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
   const data = await rpc<ConfigHealthData>('getConfigHealth', currentFilter as Record<string, unknown>);
+  const comparable = buildComparablePeriodFilters(currentFilter);
+  const previousData = await rpc<ConfigHealthData>('getConfigHealth', comparable.previous as Record<string, unknown>);
   // Filter out workspaces with 0 requests
   data.workspaces = data.workspaces.filter(w => w.requestCount > 0);
   const overallColor = data.overallScore >= 45 ? COLORS.green : data.overallScore >= 25 ? COLORS.yellow : COLORS.red;
@@ -236,11 +239,16 @@ async function renderConfigQuality(container: HTMLElement, currentFilter: DateFi
       </div>
     </div>
     <div class="stat-grid">
-      <${StatCard} label="Overall Score" value=${data.overallScore + '/100'} accent=${overallColor} />
-      <${StatCard} label="Agentic Readiness" value=${ar.score + '/100'} accent=${arColor} />
+      <button id="ctxScoreCard" type="button" style="padding:0;border:none;background:none;text-align:inherit;cursor:pointer;">
+        <${StatCard} label="Overall Score" value=${data.overallScore + '/100'} accent=${overallColor} />
+      </button>
+      <button id="ctxReadinessCard" type="button" style="padding:0;border:none;background:none;text-align:inherit;cursor:pointer;">
+        <${StatCard} label="Agentic Readiness" value=${ar.score + '/100'} accent=${arColor} />
+      </button>
       <${StatCard} label="Active Workspaces" value=${String(wsCount)} accent=${COLORS.blue} />
       <${StatCard} label="With Context Files" value=${`${withInstructions}/${wsCount}`} accent=${withInstructions === wsCount && wsCount > 0 ? COLORS.green : COLORS.yellow} />
     </div>
+    <div id="ctxScoreDetail"></div>
     ${renderAgenticReadiness(ar)}
     ${renderContextProvision(data.contextProvisionByHarness)}
     <div id="ctxReviewResults"></div>
@@ -251,6 +259,13 @@ async function renderConfigQuality(container: HTMLElement, currentFilter: DateFi
     ${wsCount === 0 ? html`<div style="text-align:center;padding:40px 20px;color:var(--text-muted);"><div style="font-size:18px;margin-bottom:8px;">No active workspaces found</div><div>Requires workspaces with 50+ requests in the selected timeframe.</div></div>` : null}`, container);
 
   if (data.workspaces.length > 0) renderTreemap(data.workspaces, container);
+
+  document.getElementById('ctxScoreCard')?.addEventListener('click', () => {
+    renderContextHealthScoreDetail(container, data, previousData, comparable, 'overall');
+  });
+  document.getElementById('ctxReadinessCard')?.addEventListener('click', () => {
+    renderContextHealthScoreDetail(container, data, previousData, comparable, 'readiness');
+  });
 
   // Harness filter change
   document.getElementById('ctxHarnessFilter')?.addEventListener('change', (e) => {
@@ -288,6 +303,59 @@ async function renderConfigQuality(container: HTMLElement, currentFilter: DateFi
   document.getElementById('ctxReviewBtn')?.addEventListener('click', () => {
     void runContextReview(data.workspaces);
   });
+}
+
+function renderContextHealthScoreDetail(
+  container: HTMLElement,
+  data: ConfigHealthData,
+  previousData: ConfigHealthData,
+  comparable: ReturnType<typeof buildComparablePeriodFilters>,
+  mode: 'overall' | 'readiness',
+): void {
+  const detailEl = container.querySelector<HTMLElement>('#ctxScoreDetail');
+  if (!detailEl) return;
+
+  const currentScore = mode === 'overall' ? data.overallScore : data.agenticReadiness.score;
+  const previousScore = mode === 'overall' ? previousData.overallScore : previousData.agenticReadiness.score;
+  const delta = currentScore - previousScore;
+  const deltaColor = delta > 0 ? COLORS.green : delta < 0 ? COLORS.red : COLORS.muted;
+  const title = mode === 'overall' ? 'Context Health score detail' : 'Agentic Readiness score detail';
+  const evidence = mode === 'overall'
+    ? [
+        ...data.workspaces
+          .slice()
+          .sort((a, b) => a.progressiveDisclosureScore + a.instructionQualityScore - (b.progressiveDisclosureScore + b.instructionQualityScore))
+          .slice(0, 2)
+          .map(workspace => `${workspace.workspaceName}: disclosure ${workspace.progressiveDisclosureScore}/100, quality ${workspace.instructionQualityScore}/100.`),
+        ...Object.values(data.contextProvisionByHarness)
+          .sort((a, b) => a.score - b.score)
+          .slice(0, 2)
+          .map(entry => `${entry.harness}: context provision ${entry.score}/100 across ${entry.totalRequests.toLocaleString()} requests.`),
+      ]
+    : data.agenticReadiness.signals
+      .filter(signal => !signal.present)
+      .slice(0, 4)
+      .map(signal => `${signal.label}: ${signal.detail}`);
+
+  render(renderScoreDrilldown({
+    testId: `context-health-${mode}`,
+    title,
+    subtitle: `Current range ${comparable.current.fromDate} → ${comparable.current.toDate} compared with previous ${comparable.previous.fromDate} → ${comparable.previous.toDate}.`,
+    metrics: [
+      { label: 'Current score', value: `${currentScore}/100`, accent: mode === 'overall' ? scoreColor(currentScore) : (currentScore >= 45 ? COLORS.green : currentScore >= 25 ? COLORS.yellow : COLORS.red) },
+      { label: 'Previous period', value: `${previousScore}/100`, accent: mode === 'overall' ? scoreColor(previousScore) : (previousScore >= 45 ? COLORS.green : previousScore >= 25 ? COLORS.yellow : COLORS.red) },
+      { label: 'Delta', value: `${delta > 0 ? '+' : ''}${delta} pts`, accent: deltaColor },
+      { label: 'Window size', value: `${comparable.spanDays} days`, accent: COLORS.blue },
+    ],
+    historyTitle: 'Comparable periods',
+    history: [
+      { label: comparable.previous.fromDate, value: previousScore },
+      { label: comparable.current.fromDate, value: currentScore },
+    ],
+    evidenceTitle: mode === 'overall' ? 'Lowest-scoring contributors' : 'Missing readiness signals',
+    evidence,
+    emptyEvidence: mode === 'overall' ? 'No weak contributors detected in this range.' : 'All readiness signals present.',
+  }), detailEl);
 }
 
 /* ── Agentic Readiness ────────────────────────────────────────────── */

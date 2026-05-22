@@ -5,11 +5,12 @@
 
 /* Dashboard page renderer */
 
-import { DateFilter, DailyActivity, PRACTICE_GROUPS, AntiPatternData, WorkflowOptimizationData, SkillTriageResult, CatalogDiscoverResult, CatalogTriageResult, GroupScore, CodeProductionData } from '../core/types';
+import { DateFilter, DailyActivity, PRACTICE_GROUPS, AntiPatternData, WorkflowOptimizationData, SkillTriageResult, CatalogDiscoverResult, CatalogTriageResult, GroupScore, CodeProductionData, ContextManagementData, PracticeGroup } from '../core/types';
 import { FF_TOKEN_REPORTING_ENABLED } from '../core/constants';
 import { rpc, rpcAllSettled, createChart, formatNum, COLORS, PALETTE, harnessColor, destroyChartById, scoreColor, scoreLabel, isBrowserRuntime } from './shared';
 import { html, render, CanvasEl, ScoreRing, PctBadge } from './render';
 import { setSkillCache, getSkillCache } from './skill-cache';
+import { renderScoreDrilldown, summarizeScoreHistory } from './score-drilldown';
 
 // Module-level view state — survives filter/harness changes.
 let activeMetric = 'requests';
@@ -65,21 +66,28 @@ function PracticeCard({ g }: { g: GroupScore }) {
   const color = scoreColor(g.score);
   const name = PRACTICE_GROUPS[g.group];
   return html`
-    <a href="#" data-page="anti-patterns" data-nav-hint=${g.group} class="ap-score-card" style="text-decoration:none;color:inherit;cursor:pointer;">
-      <div class="ap-score-card-top">
-        <${ScoreRing} score=${g.score} color=${color} size=${56} />
-        <div>
-          <div class="ap-score-card-name">${name}</div>
-          <div class="ap-score-card-label" style=${'color:' + color}>${scoreLabel(g.score)}</div>
-          <div class="ap-score-deltas"><${PctBadge} pct=${g.wowPct} label="WoW" /><${PctBadge} pct=${g.momPct} label="MoM" /></div>
+    <div class="ap-score-card" data-group=${g.group}>
+      <a href="#" data-page="anti-patterns" data-nav-hint=${g.group} style="display:block;text-decoration:none;color:inherit;cursor:pointer;">
+        <div class="ap-score-card-top">
+          <${ScoreRing} score=${g.score} color=${color} size=${56} />
+          <div>
+            <div class="ap-score-card-name">${name}</div>
+            <div class="ap-score-card-label" style=${'color:' + color}>${scoreLabel(g.score)}</div>
+            <div class="ap-score-deltas"><${PctBadge} pct=${g.wowPct} label="WoW" /><${PctBadge} pct=${g.momPct} label="MoM" /></div>
+          </div>
         </div>
+        ${g.improvements.length > 0
+          ? html`<div class="ap-score-tip ap-improvements">${g.improvements.slice(0, 2).map(i => html`<span>${i}</span>`)}</div>`
+          : g.topIssue
+            ? html`<div class="ap-score-tip">${g.topIssue}</div>`
+            : html`<div class="ap-score-tip muted">${g.patternCount > 0 ? g.patternCount + ' finding' + (g.patternCount !== 1 ? 's' : '') : 'No issues detected'}</div>`}
+      </a>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="dash-score-detail-btn" data-score-detail=${g.group} style="padding:6px 10px;border-radius:999px;border:1px solid rgba(88,166,255,0.24);background:rgba(88,166,255,0.08);color:${COLORS.blue};font-size:11px;font-weight:600;cursor:pointer;">
+          Why this score?
+        </button>
       </div>
-      ${g.improvements.length > 0
-        ? html`<div class="ap-score-tip ap-improvements">${g.improvements.slice(0, 2).map(i => html`<span>${i}</span>`)}</div>`
-        : g.topIssue
-          ? html`<div class="ap-score-tip">${g.topIssue}</div>`
-          : html`<div class="ap-score-tip muted">${g.patternCount > 0 ? g.patternCount + ' finding' + (g.patternCount !== 1 ? 's' : '') : 'No issues detected'}</div>`}
-    </a>`;
+    </div>`;
 }
 
 /* ── Main render ──────────────────────────────────────────────────── */
@@ -125,7 +133,7 @@ function renderDashboardMarkup(
       </div>
     </div>
     ${!FF_TOKEN_REPORTING_ENABLED && html`<div class="dash-info-banner"><span class="dash-info-icon">\u2139</span><div><strong>Token Usage & Burndown temporarily hidden</strong><p>These features are disabled until we can verify that reported numbers align with GitHub's billing data. They will be re-enabled once validated.</p></div></div>`}
-    ${scores.length > 0 && html`<section class="dash-section"><div class="dash-section-header"><h3>Anti-Patterns Summary</h3><a href="#" data-page="anti-patterns" style=${'font-size:12px;color:' + COLORS.blue + ';text-decoration:none;'}>View All Anti-Patterns \u2192</a></div><div class="ap-score-grid">${scores.map(g => html`<${PracticeCard} g=${g} />`)}</div></section>`}
+    ${scores.length > 0 && html`<section class="dash-section"><div class="dash-section-header"><h3>Anti-Patterns Summary</h3><a href="#" data-page="anti-patterns" style=${'font-size:12px;color:' + COLORS.blue + ';text-decoration:none;'}>View All Anti-Patterns \u2192</a></div><div class="ap-score-grid">${scores.map(g => html`<${PracticeCard} g=${g} />`)}</div><div id="dashScoreDetail"></div></section>`}
     <section class="dash-section"><div class="dash-section-header"><h3>Skill Finder</h3><a href="#" data-page="skills" style=${'font-size:12px;color:' + COLORS.blue + ';text-decoration:none;'}>Open Full View \u2192</a></div><p class="dash-section-desc">Scans your prompt history for repeated patterns that waste time re-explaining the same tasks.</p><div id="dashSkillContent" class="dash-card">${!skillCache && html`<div style="text-align:center;"><p style="color:var(--text-muted);margin:0 0 12px 0;font-size:13px;">Analyze your prompt history to discover skill opportunities.</p><button id="dashScanBtn" class="dash-scan-btn">Scan for Skills</button></div>`}</div></section>
     <section class="dash-section"><div style="display:flex;align-items:baseline;gap:16px;margin-bottom:8px;flex-wrap:wrap;"><h3 style="margin:0;">Daily Activity</h3><div id="activityTabs" class="dash-tabs"><button class=${'dash-tab' + (activeMetric === 'requests' ? ' dash-tab-active' : '')} data-metric="requests">Requests <strong>${formatNum(totalReqs)}</strong></button><button class=${'dash-tab' + (activeMetric === 'sessions' ? ' dash-tab-active' : '')} data-metric="sessions">Sessions <strong>${formatNum(totalSessions)}</strong></button><button class=${'dash-tab' + (activeMetric === 'loc' ? ' dash-tab-active' : '')} data-metric="loc">LoC <strong>${formatNum(totalLoc)}</strong></button><button class=${'dash-tab' + (activeMetric === 'workspaces' ? ' dash-tab-active' : '')} data-metric="workspaces">Workspaces <strong>${formatNum(stats.totalWorkspaces)}</strong></button></div></div><${CanvasEl} id="dailyChart" height=${160} /></section>
     <div class="two-col" style="margin-bottom:16px;"><${CanvasEl} id="wsChart" height=${140} title="Top Workspaces by Requests" /><${CanvasEl} id="harnessChart" height=${140} title="Requests by Harness" /></div>
@@ -183,16 +191,86 @@ function renderDashboardSkillFinder(skillCache: ReturnType<typeof getSkillCache>
   });
 }
 
+function renderDashboardScoreDetail(
+  container: HTMLElement,
+  group: PracticeGroup,
+  scores: GroupScore[],
+  antiPatterns: AntiPatternData,
+  contextManagement: ContextManagementData,
+): void {
+  const detailEl = container.querySelector<HTMLElement>('#dashScoreDetail');
+  if (!detailEl) return;
+  const groupScore = scores.find(entry => entry.group === group);
+  if (!groupScore) return;
+
+  const label = PRACTICE_GROUPS[group];
+  const historySeries = group === 'context-management' && contextManagement.scoreHistory.length > 0
+    ? {
+        labels: contextManagement.scoreHistory.map(point => point.label),
+        scores: contextManagement.scoreHistory.map(point => point.score),
+      }
+    : antiPatterns.weeklyScores.series.find(series => series.group === group) ?? { labels: [], scores: [] };
+  const historyLabels = 'labels' in historySeries ? historySeries.labels : antiPatterns.weeklyScores.labels;
+  const summary = summarizeScoreHistory(
+    historyLabels,
+    historySeries.scores,
+    { label: 'Current score', value: groupScore.score },
+    6,
+  );
+  const deltaColor = summary.delta > 0 ? COLORS.green : summary.delta < 0 ? COLORS.red : COLORS.muted;
+  const evidence = group === 'context-management' && contextManagement.antiPatterns.length > 0
+    ? contextManagement.antiPatterns.slice(0, 3).map(pattern => `${pattern.name}: ${pattern.suggestion}`)
+    : antiPatterns.patterns
+      .filter(pattern => pattern.group === group)
+      .slice(0, 3)
+      .map(pattern => `${pattern.name}: ${pattern.suggestion}`);
+  const improvementEvidence = groupScore.improvements.slice(0, Math.max(0, 3 - evidence.length));
+
+  render(renderScoreDrilldown({
+    testId: `dashboard-${group}`,
+    title: `${label} score detail`,
+    subtitle: `Card score shows the full selected range. Weekly history shows whether this area is improving or slipping recently.`,
+    metrics: [
+      { label: 'Current score', value: `${groupScore.score}/100`, accent: scoreColor(groupScore.score) },
+      { label: summary.current.label, value: `${summary.current.value}/100`, accent: scoreColor(summary.current.value) },
+      { label: summary.previous?.label || 'Previous period', value: summary.previous ? `${summary.previous.value}/100` : 'n/a', accent: summary.previous ? scoreColor(summary.previous.value) : COLORS.muted },
+      { label: 'Delta', value: `${summary.delta > 0 ? '+' : ''}${summary.delta} pts`, accent: deltaColor },
+    ],
+    historyTitle: 'Recent weekly scores',
+    history: summary.history,
+    evidenceTitle: 'Evidence',
+    evidence: [...improvementEvidence, ...evidence].slice(0, 4),
+    emptyEvidence: groupScore.topIssue || 'No active issues detected for this group.',
+  }), detailEl);
+}
+
+function wireDashboardScoreDetails(
+  container: HTMLElement,
+  scores: GroupScore[],
+  antiPatterns: AntiPatternData,
+  contextManagement: ContextManagementData,
+): void {
+  for (const button of container.querySelectorAll<HTMLButtonElement>('.dash-score-detail-btn')) {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      const group = button.dataset.scoreDetail as PracticeGroup | undefined;
+      if (!group) return;
+      renderDashboardScoreDetail(container, group, scores, antiPatterns, contextManagement);
+    });
+  }
+}
+
 export async function renderDashboard(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
   const emptyDaily: DailyActivity = { labels: [], values: [], sessions: [], loc: [], workspaces: [], byHarness: [] };
   const emptyCodeProd: CodeProductionData = { summary: { totalAiLoc: 0, totalUserLoc: 0, totalLoc: 0, aiBlocks: 0, userBlocks: 0, aiRatio: 0, locCost2010: 0, costPerLoc: 0 }, byLanguage: { labels: [], aiLoc: [], userLoc: [] }, dailyTimeline: { labels: [], aiLoc: [], userLoc: [] }, byWorkspace: { labels: [], aiLoc: [], userLoc: [] }, dailyByWorkspace: {}, dailyByModel: {}, dailyByHarness: {} };
-  const [stats, daily, wsBreakdown, harnessBreakdown, antiPatterns, codeProd] = await rpcAllSettled([
+  const [stats, daily, wsBreakdown, harnessBreakdown, antiPatterns, codeProd, contextManagement] = await rpcAllSettled([
     rpc<{ totalSessions: number; totalWorkspaces: number; totalRequests: number }>('getStats', currentFilter as Record<string, unknown>),
     rpc<DailyActivity>('getDailyActivity', currentFilter as Record<string, unknown>),
     rpc<{ labels: string[]; values: number[] }>('getWorkspaceBreakdown', currentFilter as Record<string, unknown>),
     rpc<{ labels: string[]; requests: number[] }>('getHarnessBreakdown', currentFilter as Record<string, unknown>),
     rpc<AntiPatternData>('getAntiPatterns', currentFilter as Record<string, unknown>),
     rpc<CodeProductionData>('getCodeProduction', currentFilter as Record<string, unknown>),
+    rpc<ContextManagementData>('getContextManagement', { filter: currentFilter } as Record<string, unknown>),
   ] as const, [
     { totalSessions: 0, totalWorkspaces: 0, totalRequests: 0 },
     emptyDaily,
@@ -200,6 +278,22 @@ export async function renderDashboard(container: HTMLElement, currentFilter: Dat
     { labels: [], requests: [] },
     { patterns: [], totalOccurrences: 0, groupScores: [], weeklyScores: { labels: [], series: [] } } as unknown as AntiPatternData,
     emptyCodeProd,
+    {
+      overallScore: 0,
+      estimatedContextWindow: 0,
+      thresholds: { optimalUtilization: 50, limitedUtilization: 75, adaptive: false, sampleSize: 0 },
+      workspaces: [],
+      trend: [],
+      scoreHistory: [],
+      workspaceTrend: [],
+      totalCompactions: 0,
+      fullCompactions: 0,
+      simpleCompactions: 0,
+      sessionsWithTokenData: 0,
+      totalSessions: 0,
+      antiPatterns: [],
+      tips: [],
+    } as ContextManagementData,
   ] as const);
 
   const totalLoc = daily.loc.reduce((a, b) => a + b, 0);
@@ -307,6 +401,7 @@ export async function renderDashboard(container: HTMLElement, currentFilter: Dat
 
   renderWorkspaceCharts(wsBreakdown, harnessBreakdown);
   renderDashboardSkillFinder(skillCache, currentFilter);
+  wireDashboardScoreDetails(container, scores, antiPatterns, contextManagement);
 }
 
 /* ── Skill results rendering ──────────────────────────────────────── */
