@@ -19,17 +19,18 @@ Implemented:
 
 ## Next Exact Step
 
-Begin `P2-01`: design leaderboard payload schema.
+Begin `M8-05`: add score history drilldowns.
 
 Focus:
-1. Define the opt-in aggregate payload shape before any server or sync implementation.
-2. Add schema tests that reject forbidden fields from `docs/PRIVACY_MODEL.md`.
-3. Keep prompts, responses, paths, repo/workspace names, screenshots, exact timestamps, raw sessions, tokens, and environment variables out of upload payloads.
-4. Update `docs/ARCHITECTURE.md` or `docs/PRIVACY_MODEL.md` if the durable Phase 2 schema contract changes.
+1. Make dashboard, Anti-Patterns, Context Health, and Context Management scores clickable or otherwise inspectable.
+2. Show current value, previous comparable period, delta, and the underlying evidence that drove the score.
+3. Add unit coverage for previous-period comparison calculations.
+4. Add Playwright coverage proving users can inspect score/card/chart history and improvement/regression state.
+5. Keep Phase 2 online work blocked until `M8-05` and `M8-06` are complete.
 
 ## Blockers
 
-Do not implement Phase 2 upload/sync/server behavior before `P2-01` defines and verifies the schema.
+Do not implement Phase 2 upload/sync/server behavior before `M8-05` score history drilldowns and `M8-06` MVP trust/value pass are complete.
 
 Known repo-wide verification gap: `npm run check` fails during lint on `src/core/public-api.test.ts:136` (`@typescript-eslint/unbound-method`). This is pre-existing and was recorded by `M8-02`.
 
@@ -73,8 +74,8 @@ Result: all listed checks passed. Sandboxed Playwright failed before test code o
 
 Updated `docs/PRIVACY_MODEL.md` because redacted export privacy behavior changed. Updated `docs/ARCHITECTURE.md` because the current local privacy/export contract, next architectural step, offline Learning repeat behavior, and Codex workspace-root Context Health behavior changed. No `docs/PRODUCT.md` update was needed because product scope did not change.
 
-Score-history drilldowns for Anti-Patterns and charts remain unimplemented. Treat them as separate UI work before assuming users can see month-over-month improvement from each score card.
+Score-history drilldowns for Anti-Patterns and charts are now tracked as `M8-05`. A broader MVP trust/value pass is tracked as `M8-06`. `P2-01` is blocked on `M8-06`.
 
 ## Scope Reminder
 
-Work exactly one ready task next: `P2-01`. Do schema design and validation only; do not add upload/sync/network behavior in that task.
+Work exactly one ready task next: `M8-05`. Do score history/explainability only; do not add upload/sync/network behavior in that task.

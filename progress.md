@@ -184,6 +184,10 @@
 - Verification note: the sandboxed Playwright attempt failed before test code on Chromium launch with `SIGTRAP` / `kill EPERM`; reran Playwright with escalated browser launch and it passed.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because durable Codex workspace root handling and Learning answer randomization behavior changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
 - UX follow-up: score-history drilldowns for Anti-Patterns and charts remain unimplemented and should be handled as a separate UI task so current vs previous period improvements are visible.
+- Tracker update: added `M8-05` score history drilldowns as a ready MVP Value Stabilization task, and `M8-06` MVP trust/value pass as a blocked follow-up. `P2-01` is now blocked on `M8-06` instead of being next, so Phase 2 online work cannot start before score explainability/history and the final MVP value/safety pass are complete.
+- Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
+- Docs-memory decision: no `docs/` update needed. This was a tracker/handoff prioritization change; durable product, architecture, and privacy behavior did not change.
+- Next task: `M8-05` add score history drilldowns.
 
 ## Working Notes
 
