@@ -192,6 +192,10 @@
 - Tracker update: added `M8-06` tool-profile-aware context scoring and `M8-07` removal of Copilot-biased MVP recommendations. Renamed the final MVP trust/value pass to `M8-08` and blocked `P2-01` on `M8-08`, so release/Phase 2 cannot proceed until score guidance is tool-aware and neutral by default.
 - Docs-memory decision: updated `docs/PRODUCT.md` because the durable product rule changed: context scoring and recommendations must be based on selected/inferred tools, not Copilot/GitHub assumptions.
 - Next task remains `M8-05` add score history drilldowns; after that, complete `M8-06`, `M8-07`, then `M8-08`.
+- Current task: user requested harness-hardening feedback based on WalkingLabs Learn Harness Engineering, OpenAI Codex harness engineering, Anthropic Claude Code hardening/memory/hooks/security, and Martin Fowler's harness engineering article.
+- Tracker update: added `M8-08` harness hardening rubric and `M8-09` Improve hardening surface. Renamed the final MVP trust/value pass to `M8-10` and blocked `P2-01` on `M8-10`, so release/Phase 2 cannot proceed until hardening rules are codified and visible in the product.
+- Docs-memory decision: added `docs/HARDENING_RULES.md` as the source of truth for adopted hardening rules and updated `docs/PRODUCT.md` because MVP scope now includes harness hardening feedback.
+- Next task remains `M8-05` add score history drilldowns; after that, complete `M8-06`, `M8-07`, `M8-08`, `M8-09`, then `M8-10`.
 
 ## Working Notes
 

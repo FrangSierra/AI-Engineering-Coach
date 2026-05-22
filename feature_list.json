@@ -278,11 +278,31 @@
     {
       "id": "M8-08",
       "phase": "MVP Value Stabilization",
-      "name": "Run MVP trust and value pass",
-      "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
+      "name": "Add harness hardening rubric",
+      "description": "Turn `docs/HARDENING_RULES.md` into a tool-profile-aware hardening rubric covering instructions, repo-as-system-of-record, progressive disclosure, state continuity, initialization, scope control, verification, observability, tool safety, feedback promotion, and clean exit behavior.",
       "dependencies": ["M8-07"],
       "status": "blocked",
-      "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
+      "verification": "Unit tests cover rubric scoring, evidence, not-applicable states, and tool-profile differences for Codex, Claude, Copilot, OpenCode, and mixed workspaces. Search confirms recommendations reference `docs/HARDENING_RULES.md` concepts rather than Copilot-only assumptions.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-09",
+      "phase": "MVP Value Stabilization",
+      "name": "Expose hardening feedback in Improve",
+      "description": "Add an Improve hardening surface, preferably a dedicated Hardening tab if Context Health would become too dense, showing dimension scores, evidence, next action, not-applicable items, and score history.",
+      "dependencies": ["M8-08"],
+      "status": "blocked",
+      "verification": "Playwright verifies users can open the hardening surface, inspect each dimension's evidence and next action, see selected/inferred tool profile, and distinguish missing vs not-applicable checks. Unit tests cover any hardening history/detail calculations.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-10",
+      "phase": "MVP Value Stabilization",
+      "name": "Run MVP trust and value pass",
+      "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
+      "dependencies": ["M8-09"],
+      "status": "blocked",
+      "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile and harness-hardening recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
       "evidence": ""
     },
     {
@@ -290,7 +310,7 @@
       "phase": "Phase 2 Online",
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
-      "dependencies": ["M8-08"],
+      "dependencies": ["M8-10"],
       "status": "blocked",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""

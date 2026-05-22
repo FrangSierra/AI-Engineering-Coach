@@ -26,11 +26,11 @@ Focus:
 2. Show current value, previous comparable period, delta, and the underlying evidence that drove the score.
 3. Add unit coverage for previous-period comparison calculations.
 4. Add Playwright coverage proving users can inspect score/card/chart history and improvement/regression state.
-5. Keep Phase 2 online work blocked until `M8-05`, `M8-06`, `M8-07`, and `M8-08` are complete.
+5. Keep Phase 2 online work blocked until `M8-05`, `M8-06`, `M8-07`, `M8-08`, `M8-09`, and `M8-10` are complete.
 
 ## Blockers
 
-Do not implement Phase 2 upload/sync/server behavior before `M8-05` score history drilldowns, `M8-06` tool-profile-aware context scoring, `M8-07` Copilot-biased recommendation cleanup, and `M8-08` MVP trust/value pass are complete.
+Do not implement Phase 2 upload/sync/server behavior before `M8-05` score history drilldowns, `M8-06` tool-profile-aware context scoring, `M8-07` Copilot-biased recommendation cleanup, `M8-08` harness hardening rubric, `M8-09` Improve hardening surface, and `M8-10` MVP trust/value pass are complete.
 
 Known repo-wide verification gap: `npm run check` fails during lint on `src/core/public-api.test.ts:136` (`@typescript-eslint/unbound-method`). This is pre-existing and was recorded by `M8-02`.
 
@@ -74,10 +74,12 @@ Result: all listed checks passed. Sandboxed Playwright failed before test code o
 
 Updated `docs/PRIVACY_MODEL.md` because redacted export privacy behavior changed. Updated `docs/ARCHITECTURE.md` because the current local privacy/export contract, next architectural step, offline Learning repeat behavior, and Codex workspace-root Context Health behavior changed. No `docs/PRODUCT.md` update was needed because product scope did not change.
 
-Score-history drilldowns for Anti-Patterns and charts are tracked as `M8-05`. Tool-profile-aware context scoring is tracked as `M8-06`. Copilot-biased MVP recommendation cleanup is tracked as `M8-07`. A broader MVP trust/value pass is tracked as `M8-08`. `P2-01` is blocked on `M8-08`.
+Score-history drilldowns for Anti-Patterns and charts are tracked as `M8-05`. Tool-profile-aware context scoring is tracked as `M8-06`. Copilot-biased MVP recommendation cleanup is tracked as `M8-07`. Harness hardening rubric work is tracked as `M8-08`. Improve hardening surface work is tracked as `M8-09`. A broader MVP trust/value pass is tracked as `M8-10`. `P2-01` is blocked on `M8-10`.
 
 Updated `docs/PRODUCT.md` with the durable product rule that Context Health scoring and recommendations must follow the selected or inferred AI tool profile. Codex-only users should not lose score for missing Claude- or Copilot-specific files.
 
+Added `docs/HARDENING_RULES.md` as the durable source for adopted harness-hardening rules from WalkingLabs, OpenAI, Anthropic, and Martin Fowler. Updated `docs/PRODUCT.md` so hardening feedback is MVP scope.
+
 ## Scope Reminder
 
-Work exactly one ready task next: `M8-05`. Do score history/explainability only; do not add upload/sync/network behavior in that task. After `M8-05`, complete `M8-06` and `M8-07` before the final `M8-08` trust/value pass.
+Work exactly one ready task next: `M8-05`. Do score history/explainability only; do not add upload/sync/network behavior in that task. After `M8-05`, complete `M8-06`, `M8-07`, `M8-08`, and `M8-09` before the final `M8-10` trust/value pass.
