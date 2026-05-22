@@ -143,7 +143,7 @@ describe('ConfigAnalyzer', () => {
   it('returns a valid empty data structure when there are no sessions', () => {
     const result = makeAnalyzer([], []).getConfigHealth();
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       toolProfile: {
         selected: null,
         inferred: 'mixed',
@@ -159,6 +159,12 @@ describe('ConfigAnalyzer', () => {
       suggestions: [],
       contextAntiPatterns: [],
     });
+    expect(result.harnessHardening).toMatchObject({
+      score: 0,
+      toolProfile: result.toolProfile,
+    });
+    expect(result.harnessHardening.dimensions).toHaveLength(11);
+    expect(result.harnessHardening.dimensions.every(dimension => dimension.status === 'not_applicable')).toBe(true);
   });
 
   it('returns workspace health for workspaces represented in active sessions', () => {

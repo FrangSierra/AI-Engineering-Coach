@@ -94,7 +94,40 @@ export interface ConfigHealthData {
   workspaces: WorkspaceConfigHealth[];
   overallScore: number;
   agenticReadiness: AgenticReadinessScore;
+  harnessHardening: HarnessHardeningData;
   contextProvisionByHarness: Record<string, ContextProvisionScore>;
   suggestions: string[];
   contextAntiPatterns: AntiPattern[];
+}
+
+export type HardeningDimensionId =
+  | 'instructions'
+  | 'repository-system-of-record'
+  | 'progressive-disclosure'
+  | 'state-continuity'
+  | 'initialization'
+  | 'scope-control'
+  | 'verification-ladder'
+  | 'runtime-observability'
+  | 'tool-safety'
+  | 'feedback-promotion'
+  | 'clean-exit';
+
+export interface HardeningDimensionScore {
+  id: HardeningDimensionId;
+  label: string;
+  score: number;
+  weight: number;
+  status: 'scored' | 'not_applicable';
+  evidence: string[];
+  missing: string[];
+  notApplicable: string[];
+  nextAction: string;
+}
+
+export interface HarnessHardeningData {
+  score: number;
+  dimensions: HardeningDimensionScore[];
+  toolProfile: ToolProfileState;
+  nextAction: string;
 }

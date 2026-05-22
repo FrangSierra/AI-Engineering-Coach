@@ -2,55 +2,58 @@
 
 ## Current State
 
-Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, Codex workspace-root Context Health support, offline skill finder lite, localhost Coding Moments image gallery RPC, localhost Anti-Patterns DSL parser coverage diagnostics, expanded localhost Playwright smoke coverage, localhost Level Up analytics primitive wiring, deterministic offline Learning generators with shuffled answers, repeated Learning quiz/Slop or Not play, persisted localhost Level Up progress state, localhost Privacy inventory/controls, the pre-Phase-2 product/code audit, score model consistency, hardened redacted export identifiers, score history drilldowns, tool-profile-aware Context Health scoring, and neutral default MVP recommendations are complete for the offline-first MVP port.
+Harness setup, documentation memory rules, VS Code coupling map, core public API extraction, core no-VS-Code-import guard, local server skeleton, reload/dashboard API routes, local app cache namespace migration, runtime-neutral webview client seam, localhost reused UI shell, primary observe/measure page local data wiring, offline local rules/context-health wiring, Codex workspace-root Context Health support, offline skill finder lite, localhost Coding Moments image gallery RPC, localhost Anti-Patterns DSL parser coverage diagnostics, expanded localhost Playwright smoke coverage, localhost Level Up analytics primitive wiring, deterministic offline Learning generators with shuffled answers, repeated Learning quiz/Slop or Not play, persisted localhost Level Up progress state, localhost Privacy inventory/controls, the pre-Phase-2 product/code audit, score model consistency, hardened redacted export identifiers, score history drilldowns, tool-profile-aware Context Health scoring, neutral default MVP recommendations, and the code-level harness hardening rubric are complete for the offline-first MVP port.
 
 ## Current Task
 
-`M8-07` is complete.
+`M8-08` is complete.
 
 Implemented:
-- Neutralized default Copilot/GitHub-biased recommendation copy in Anti-Patterns recommendation checks, built-in rule guidance, SDLC recommendation text, Learning and Patterns visible labels, localhost static context review/fallback suggestions, and generated rule templates.
-- Kept Copilot/GitHub file guidance profile-gated through Context Health Copilot profile paths.
-- Added regressions proving Codex default suggestions do not recommend `.github/`/Copilot files and Playwright coverage for Codex, Claude, and Copilot Context Health recommendation differences.
+- Added `src/core/hardening-rubric.ts` with the 11 `docs/HARDENING_RULES.md` dimensions: instructions, repository system-of-record, progressive disclosure, state continuity, initialization, scope control, verification ladder, runtime observability, tool safety, feedback promotion, and clean exit.
+- Exposed `harnessHardening` on Config Health with overall score, per-dimension scores, evidence, missing items, not-applicable notes, tool profile, and next action.
+- Kept tool safety profile-aware: Codex/OpenCode/Copilot are not penalized for missing Claude hooks; Claude and mixed profiles score hook coverage only where applicable.
+- Updated `docs/ARCHITECTURE.md` for the new Config Health payload contract.
 
 ## Next Exact Step
 
-Begin `M8-08`: add harness hardening rubric.
+Begin `M8-09`: expose hardening feedback in Improve.
 
 Focus:
-1. Turn `docs/HARDENING_RULES.md` into code-level rubric dimensions.
-2. Keep scoring/evidence tool-profile-aware for Codex, Claude Code, GitHub Copilot, OpenCode, and mixed workspaces.
-3. Cover not-applicable states so tools are not penalized for another tool's files/hooks.
-4. Add unit tests for scoring, evidence, and profile differences.
-5. Do not start hardening UI surface, Token Economy, or Phase 2 sync/upload work.
+1. Add a Hardening surface, likely under Improve/Context Health, using existing `harnessHardening` data.
+2. Show selected/inferred tool profile, overall score, each dimension score, evidence, missing items, not-applicable notes, and next action.
+3. Add score history/detail calculations only if needed for the surface.
+4. Add Playwright coverage for opening the surface and inspecting dimension evidence/not-applicable items.
+5. Do not start Token Economy or Phase 2 sync/upload work.
 
 ## Blockers
 
-Do not implement Phase 2 upload/sync/server behavior before `M8-08` harness hardening rubric, `M8-09` Improve hardening surface, `M8-10` Token Economy data model, `M8-11` savings estimators, `M8-12` Token Economy dashboard, and `M8-13` MVP trust/value pass are complete.
+Do not implement Phase 2 upload/sync/server behavior before `M8-09` hardening UI, `M8-10` Token Economy data model, `M8-11` savings estimators, `M8-12` Token Economy dashboard, and `M8-13` MVP trust/value pass are complete.
 
 Known repo-wide verification gap: `npm run check` fails during lint on `src/core/public-api.test.ts:136` (`@typescript-eslint/unbound-method`). This is pre-existing and was recorded by `M8-02`.
 
+Unrelated dirty files before and after this run:
+- `pnpm-lock.yaml`
+- `pnpm-workspace.yaml`
+
 ## Verification State
 
-Run for `M8-07`:
+Run for `M8-08`:
 
 ```bash
-rtk proxy npx vitest run src/core/config-health-helpers.test.ts src/core/analyzer-patterns.test.ts src/core/tool-profile.test.ts src/local-app/server.test.ts src/webview/panel-rpc.test.ts
+rtk proxy npx vitest run src/core/hardening-rubric.test.ts src/core/analyzer-config.test.ts
 rtk npm run typecheck
-rtk npm run build
-rtk rg -n "Begin using GitHub Copilot|Ask Copilot|Use Copilot|give Copilot|Using [0-9{].*Copilot features|Copilot can help|Try using Copilot|Copilot's responses|Copilot usage|\\.github/copilot-instructions.md or \\.instructions.md|GitHub Agentic Workflows|Open projects in VS Code|Busiest Copilot Files|No requests use Copilot skills|Copilot gives better answers" src/core src/webview src/local-app tests || true
-rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+rtk rg -n "Repository System Of Record|Progressive Disclosure|Verification Ladder|Runtime Observability|Tool Safety|Feedback Promotion|Clean Exit|docs/HARDENING_RULES.md" src/core/hardening-rubric.ts src/core/hardening-rubric.test.ts docs/ARCHITECTURE.md
 rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
 ```
 
-Result: all listed checks passed; targeted biased-copy search returned no matches.
+Result: all listed checks passed.
 
 ## Docs Memory Decision
 
-No `docs/` update needed. Durable product rule for tool-profile-aware recommendations was already captured in `docs/PRODUCT.md`; this task aligned UI/rule copy and tests to that existing contract.
+Updated `docs/ARCHITECTURE.md` because Config Health API shape and durable hardening-rubric data contract changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope and privacy behavior were already current.
 
-`M8-08` is now ready. `M8-09` through `M8-13` remain blocked behind it. `P2-01` stays blocked on `M8-13`.
+`M8-09` is now ready. `M8-10` through `M8-13` remain blocked behind it. `P2-01` stays blocked on `M8-13`.
 
 ## Scope Reminder
 
-Work exactly one ready task next: `M8-08`. Do rubric/data logic only; do not start hardening UI surface, Token Economy, or Phase 2 sync/upload behavior.
+Work exactly one ready task next: `M8-09`. Build the hardening UI only; do not start Token Economy or Phase 2 online behavior.

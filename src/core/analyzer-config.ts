@@ -16,6 +16,7 @@ import {
 } from './types';
 import { toDateStr } from './helpers';
 import { AnalyzerBase } from './analyzer-base';
+import { buildHarnessHardeningData } from './hardening-rubric';
 import {
   resolveWorkspaceRoot,
   scanConfigFiles,
@@ -57,10 +58,11 @@ export class ConfigAnalyzer extends AnalyzerBase {
     const deduped = this.dedupeWorkspaceHealth(wsHealths);
     const contextProvisionByHarness = this.computeContextProvisionByHarness(f);
     const agenticReadiness = this.computeAgenticReadiness(deduped, personalSkillFiles.length, toolProfile.activeProfiles);
+    const harnessHardening = buildHarnessHardeningData(deduped, toolProfile, safeFileExists);
     const overallScore = this.computeOverallScore(deduped, contextProvisionByHarness);
     const contextAntiPatterns = this.deriveContextAntiPatterns(deduped, contextProvisionByHarness, toolProfile);
 
-    return { toolProfile, workspaces: deduped, overallScore, agenticReadiness, contextProvisionByHarness, suggestions: [], contextAntiPatterns };
+    return { toolProfile, workspaces: deduped, overallScore, agenticReadiness, harnessHardening, contextProvisionByHarness, suggestions: [], contextAntiPatterns };
   }
 
   private getFilterHarnesses(f?: DateFilter): string[] {

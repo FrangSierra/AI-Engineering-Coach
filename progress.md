@@ -219,6 +219,13 @@
 - Docs-memory decision: no `docs/` update needed. Durable product rule for tool-profile-aware recommendations was already captured in `docs/PRODUCT.md`; this task aligned UI/rule copy and tests to that existing contract.
 - Tracker decision: set `M8-07` to done and unblocked `M8-08` as next ready task.
 - Next task: `M8-08` add harness hardening rubric.
+- Current task: `M8-08` add harness hardening rubric.
+- Completed `M8-08`: added `src/core/hardening-rubric.ts` and exposed `harnessHardening` from Config Health. The rubric turns `docs/HARDENING_RULES.md` into 11 scored dimensions with evidence, missing items, not-applicable notes, tool-profile-aware safety handling, and a next best action.
+- Added focused unit coverage in `src/core/hardening-rubric.test.ts` and updated `src/core/analyzer-config.test.ts` for the new Config Health payload.
+- Verification passed: `rtk proxy npx vitest run src/core/hardening-rubric.test.ts src/core/analyzer-config.test.ts`; `rtk npm run typecheck`; targeted hardening concept `rg`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because Config Health API shape and durable hardening-rubric data contract changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope and privacy behavior were already current.
+- Tracker decision: set `M8-08` to done and unblocked `M8-09` as next ready task.
+- Next task: `M8-09` expose hardening feedback in Improve.
 
 ## Working Notes
 

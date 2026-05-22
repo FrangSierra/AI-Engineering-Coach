@@ -281,9 +281,9 @@
       "name": "Add harness hardening rubric",
       "description": "Turn `docs/HARDENING_RULES.md` into a tool-profile-aware hardening rubric covering instructions, repo-as-system-of-record, progressive disclosure, state continuity, initialization, scope control, verification, observability, tool safety, feedback promotion, and clean exit behavior.",
       "dependencies": ["M8-07"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests cover rubric scoring, evidence, not-applicable states, and tool-profile differences for Codex, Claude, Copilot, OpenCode, and mixed workspaces. Search confirms recommendations reference `docs/HARDENING_RULES.md` concepts rather than Copilot-only assumptions.",
-      "evidence": ""
+      "evidence": "2026-05-22: Added `src/core/hardening-rubric.ts` and `harnessHardening` on Config Health, scoring the 11 `docs/HARDENING_RULES.md` dimensions with evidence, missing items, not-applicable notes, tool-profile-aware safety handling, and next action selection. Verified with `rtk proxy npx vitest run src/core/hardening-rubric.test.ts src/core/analyzer-config.test.ts`, `rtk npm run typecheck`, targeted hardening concept `rg`, and JSON validation."
     },
     {
       "id": "M8-09",
@@ -291,7 +291,7 @@
       "name": "Expose hardening feedback in Improve",
       "description": "Add an Improve hardening surface, preferably a dedicated Hardening tab if Context Health would become too dense, showing dimension scores, evidence, next action, not-applicable items, and score history.",
       "dependencies": ["M8-08"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Playwright verifies users can open the hardening surface, inspect each dimension's evidence and next action, see selected/inferred tool profile, and distinguish missing vs not-applicable checks. Unit tests cover any hardening history/detail calculations.",
       "evidence": ""
     },
