@@ -258,11 +258,31 @@
     {
       "id": "M8-06",
       "phase": "MVP Value Stabilization",
-      "name": "Run MVP trust and value pass",
-      "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
+      "name": "Add tool-profile-aware context scoring",
+      "description": "Let users select or confirm their active AI coding tools, then make Context Health scoring, hardening checks, and suggestions fit Codex, Claude Code, GitHub Copilot, OpenCode, or mixed usage instead of assuming Copilot/GitHub.",
       "dependencies": ["M8-05"],
       "status": "blocked",
-      "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
+      "verification": "Unit tests prove Codex-only workspaces are not penalized for missing CLAUDE.md or Copilot files, Claude-only workspaces are not penalized for missing Copilot files, Copilot-specific checks apply only when Copilot is selected or inferred, and mixed profiles combine relevant checks without double-counting. Playwright verifies the local app exposes the selected/inferred tool profile and tool-specific recommendation state.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-07",
+      "phase": "MVP Value Stabilization",
+      "name": "Remove Copilot-biased MVP recommendations",
+      "description": "Audit localhost tips, suggestions, reviews, docs content, SDLC guidance, Context Health copy, Skill Finder copy, and Learning copy so MVP recommendations are neutral by default and tool-specific only when the user's profile supports them.",
+      "dependencies": ["M8-06"],
+      "status": "blocked",
+      "verification": "Search and tests prove no default MVP recommendation says to create Copilot/GitHub-only files unless the active tool profile includes Copilot/GitHub. Playwright covers representative pages showing Codex, Claude, and Copilot profiles with different recommendations.",
+      "evidence": ""
+    },
+    {
+      "id": "M8-08",
+      "phase": "MVP Value Stabilization",
+      "name": "Run MVP trust and value pass",
+      "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
+      "dependencies": ["M8-07"],
+      "status": "blocked",
+      "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
       "evidence": ""
     },
     {
@@ -270,7 +290,7 @@
       "phase": "Phase 2 Online",
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
-      "dependencies": ["M8-06"],
+      "dependencies": ["M8-08"],
       "status": "blocked",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""

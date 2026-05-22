@@ -188,6 +188,10 @@
 - Verification passed: `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"` .
 - Docs-memory decision: no `docs/` update needed. This was a tracker/handoff prioritization change; durable product, architecture, and privacy behavior did not change.
 - Next task: `M8-05` add score history drilldowns.
+- Current task: user raised that MVP tips and Context Health recommendations still assume GitHub Copilot/GitHub files even when a repo is Codex-, Claude-, OpenCode-, or mixed-tool based.
+- Tracker update: added `M8-06` tool-profile-aware context scoring and `M8-07` removal of Copilot-biased MVP recommendations. Renamed the final MVP trust/value pass to `M8-08` and blocked `P2-01` on `M8-08`, so release/Phase 2 cannot proceed until score guidance is tool-aware and neutral by default.
+- Docs-memory decision: updated `docs/PRODUCT.md` because the durable product rule changed: context scoring and recommendations must be based on selected/inferred tools, not Copilot/GitHub assumptions.
+- Next task remains `M8-05` add score history drilldowns; after that, complete `M8-06`, `M8-07`, then `M8-08`.
 
 ## Working Notes
 

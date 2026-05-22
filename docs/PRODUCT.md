@@ -52,6 +52,7 @@ Phase 2 must never upload prompts, responses, file paths, repo names, workspace 
 - Privacy state is visible in the UI.
 - VS Code extension remains an adapter, not the core runtime.
 - Cloud AI features can return later through explicit provider adapters.
+- Context scoring and recommendations must be tool-profile aware. The app can recommend Copilot files, Claude files, Codex instructions, agent files, skills, prompts, hooks, or hardening steps only when they match the user's selected or inferred tools. A Codex-only user should not lose score for missing Claude- or Copilot-specific files.
 
 ## Documentation Expectations
 
