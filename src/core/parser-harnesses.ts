@@ -23,10 +23,21 @@ interface ExternalHarnessCollector {
   collectAsync?(ctx: HarnessCollectionContext, reportDetail?: (detail: string) => void): Promise<void>;
 }
 
+function workspacePathForSession(session: Session, rootPath: string): string {
+  if ((session.harness === 'Codex' || session.harness === 'OpenCode') && pathLooksAbsolute(session.location)) {
+    return session.location;
+  }
+  return rootPath;
+}
+
+function pathLooksAbsolute(value: string): boolean {
+  return value.startsWith('/') || /^[A-Za-z]:[\\/]/.test(value);
+}
+
 function addSession(workspaces: WorkspaceMap, sessions: Session[], session: Session, rootPath: string): void {
   sessions.push(session);
   if (!workspaces.has(session.workspaceId)) {
-    workspaces.set(session.workspaceId, { id: session.workspaceId, name: session.workspaceName, path: rootPath });
+    workspaces.set(session.workspaceId, { id: session.workspaceId, name: session.workspaceName, path: workspacePathForSession(session, rootPath) });
   }
 }
 

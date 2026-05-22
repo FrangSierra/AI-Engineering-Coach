@@ -673,6 +673,26 @@ function rotate<T>(items: T[], seed: number): T[] {
   return [...items.slice(offset), ...items.slice(0, offset)];
 }
 
+function rotateQuizChoices(question: OfflineQuizQuestion, seed: number): OfflineQuizQuestion {
+  if (question.choices.length <= 1) return question;
+  const offset = (seed % (question.choices.length - 1)) + 1;
+  return {
+    ...question,
+    choices: [...question.choices.slice(offset), ...question.choices.slice(0, offset)],
+    correctIndex: (question.correctIndex - offset + question.choices.length) % question.choices.length,
+  };
+}
+
+function maybeFlipComparison(round: OfflineCodeComparisonRound, seed: number): OfflineCodeComparisonRound {
+  if (seed % 2 === 0) return round;
+  return {
+    ...round,
+    snippetA: round.snippetB,
+    snippetB: round.snippetA,
+    betterSnippet: round.betterSnippet === 'A' ? 'B' : 'A',
+  };
+}
+
 function pickPrimaryLanguage(languages: string[]): string {
   return languages[0] ?? 'General engineering';
 }
@@ -785,12 +805,12 @@ export function generateOfflineLearningQuiz(params: OfflineLearningQuizParams): 
 
   return selectedTopics.map(topicId => {
     const template = QUIZ_TEMPLATES[topicId] ?? QUIZ_TEMPLATES.syntax;
-    return {
+    return rotateQuizChoices({
       ...template,
       question: template.question.replaceAll('TypeScript', displayLang),
       explanation: template.explanation.replaceAll('TypeScript', displayLang),
       difficulty,
-    };
+    }, stableHash(`${seed}|${topicId}`));
   });
 }
 
@@ -848,7 +868,7 @@ export function generateOfflineCodeComparison(params: OfflineCodeComparisonParam
   const unplayed = candidates.filter(template => !seenTopics.has(template.title));
   const selected = unplayed.length > 0 ? unplayed : candidates;
   for (const template of selected) {
-    rounds.push({
+    rounds.push(maybeFlipComparison({
       title: template.title,
       category: template.category,
       betterSnippet: template.betterSnippet,
@@ -857,7 +877,7 @@ export function generateOfflineCodeComparison(params: OfflineCodeComparisonParam
       explanation: template.explanation,
       difficulty,
       language: displayLanguage(language),
-    });
+    }, stableHash(`${seed}|${template.title}`)));
     if (rounds.length >= 3) {
       break;
     }

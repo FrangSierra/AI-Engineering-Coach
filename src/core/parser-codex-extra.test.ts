@@ -418,7 +418,7 @@ describe('parseCodexSessions extra coverage', () => {
       });
     });
 
-    it('derives workspaceName from cwd and marks the harness as Codex', () => {
+    it('derives workspaceName and stable workspace identity from cwd', () => {
       const session = parseSingleSession([
         { type: 'session_meta', payload: { id: 'sess-meta', cwd: '/Users/me/projects/sample-app/', source: 'cli' } },
         { type: 'event_msg', timestamp: '2025-06-15T10:00:00Z', payload: { type: 'user_message', message: 'hello' } },
@@ -426,8 +426,35 @@ describe('parseCodexSessions extra coverage', () => {
       ]);
 
       expect(session.workspaceName).toBe('sample-app');
+      expect(session.workspaceId).toMatch(/^codex-sample-app-/);
+      expect(session.workspaceId).not.toContain('sess-meta');
       expect(session.harness).toBe('Codex');
-      expect(session.location).toBe('cli');
+      expect(session.location).toBe('/Users/me/projects/sample-app/');
+    });
+
+    it('uses the same workspace id for Codex sessions from the same cwd', () => {
+      withCodexFiles([
+        {
+          relativePath: '2025/06/15/rollout-a.jsonl',
+          content: [
+            { type: 'session_meta', payload: { id: 'sess-a', cwd: '/Users/me/projects/sample-app/' } },
+            { type: 'event_msg', timestamp: '2025-06-15T10:00:00Z', payload: { type: 'user_message', message: 'a' } },
+            { type: 'event_msg', timestamp: '2025-06-15T10:00:01Z', payload: { type: 'assistant_message', content: 'one' } },
+          ],
+        },
+        {
+          relativePath: '2025/06/16/rollout-b.jsonl',
+          content: [
+            { type: 'session_meta', payload: { id: 'sess-b', cwd: '/Users/me/projects/sample-app/' } },
+            { type: 'event_msg', timestamp: '2025-06-16T10:00:00Z', payload: { type: 'user_message', message: 'b' } },
+            { type: 'event_msg', timestamp: '2025-06-16T10:00:01Z', payload: { type: 'assistant_message', content: 'two' } },
+          ],
+        },
+      ], (sessionsDir) => {
+        const sessions = parseCodexSessions(sessionsDir);
+        expect(sessions).toHaveLength(2);
+        expect(new Set(sessions.map(session => session.workspaceId))).toHaveLength(1);
+      });
     });
   });
 

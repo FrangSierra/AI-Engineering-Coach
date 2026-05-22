@@ -27,6 +27,7 @@ describe('learning-content', () => {
     expect(result.map(question => question.topic)).toContain('Async & Concurrency');
     expect(result[0]?.choices).toHaveLength(4);
     expect(result[0]?.correctIndex).toBeGreaterThanOrEqual(0);
+    expect(new Set(result.map(question => question.correctIndex)).size).toBeGreaterThan(1);
   });
 
   it('rotates quiz questions away from seen samples and recycles after exhaustion', () => {
@@ -79,6 +80,7 @@ describe('learning-content', () => {
     expect(result).toHaveLength(3);
     expect(result.some(round => round.title === 'Build user search link')).toBe(false);
     expect(result.every(round => round.language === 'Python')).toBe(true);
+    expect(result.some(round => round.betterSnippet === 'A')).toBe(true);
   });
 
   it('recycles code comparison rounds when every local template has been seen', () => {

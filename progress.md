@@ -177,6 +177,13 @@
 - Verification note: first Playwright attempt failed before test code on Chromium launch with `SIGTRAP` / `kill EPERM`; direct retry passed.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because durable offline Learning generator repeat behavior changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
 - Feature tracker decision: no `feature_list.json` status changed because this was a user-reported bug fix outside the ready-task queue. Next ready task remains `P2-01`.
+- Current task: user-reported Context Health skepticism and deterministic Learning answers.
+- Completed fix: Codex sessions now use a stable workspace id derived from `cwd`, and external harness workspace records use the session cwd as their path when available. Context Health now resolves Codex workspace roots and can scan repo files like `AGENTS.md` instead of reporting zero active workspaces for Codex-only usage.
+- Completed fix: offline quiz choices and Slop or Not snippets are deterministically shuffled while preserving the correct answer, so the right answer is no longer always the second option.
+- Verification passed: `npx vitest run src/core/parser-codex-extra.test.ts src/core/config-health-helpers.test.ts src/core/analyzer-config.test.ts src/local-app/learning-content.test.ts src/local-app/server.test.ts src/webview/page-learning-templates.test.ts`; `npm run typecheck`; `npm run build`; `npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Verification note: the sandboxed Playwright attempt failed before test code on Chromium launch with `SIGTRAP` / `kill EPERM`; reran Playwright with escalated browser launch and it passed.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because durable Codex workspace root handling and Learning answer randomization behavior changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed.
+- UX follow-up: score-history drilldowns for Anti-Patterns and charts remain unimplemented and should be handled as a separate UI task so current vs previous period improvements are visible.
 
 ## Working Notes
 

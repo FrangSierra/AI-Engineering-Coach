@@ -17,6 +17,7 @@ import {
   safeFileExists,
   buildFileTree,
   readSnippet,
+  resolveWorkspaceRoot,
 } from './config-health-helpers';
 import { ConfigFileInfo } from './types';
 
@@ -40,6 +41,18 @@ afterEach(() => {
     if (!dir) continue;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+describe('resolveWorkspaceRoot', () => {
+  it('uses the workspace path for Codex workspaces when cwd is known', () => {
+    const root = makeTempDir();
+
+    expect(resolveWorkspaceRoot('codex-ai-engineering-coach-ab12', {
+      id: 'codex-ai-engineering-coach-ab12',
+      name: 'ai-engineering-coach',
+      path: root,
+    })).toBe(root);
+  });
 });
 
 describe('scanConfigFiles', () => {

@@ -124,6 +124,14 @@ function projectNameFromCwd(cwd: string): string {
   return cwd.replaceAll('\\', '/').replace(/\/+$/, '').split('/').pop() || 'unknown';
 }
 
+function stableHash(text: string): string {
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+  }
+  return hash.toString(36);
+}
+
 function createCodexState(initialModel: string): CodexParseState {
   return {
     requests: [],
@@ -438,7 +446,8 @@ function parseCodexSessionFile(filePath: string): Session | null {
 
   const meta = extractSessionMeta(lines, filePath);
   const wsName = projectNameFromCwd(meta.cwd);
-  const wsId = `codex-${wsName}-${meta.sessionId.slice(0, 8)}`;
+  const workspaceKey = meta.cwd ? stableHash(meta.cwd.replaceAll('\\', '/').replace(/\/+$/, '')) : meta.sessionId.slice(0, 8);
+  const wsId = `codex-${wsName}-${workspaceKey}`;
   const state = createCodexState(meta.model);
 
   for (const line of lines) {
@@ -466,7 +475,7 @@ function parseCodexSessionFile(filePath: string): Session | null {
     sessionId: meta.sessionId,
     workspaceId: wsId,
     workspaceName: wsName,
-    location: meta.source || 'terminal',
+    location: meta.cwd || meta.source || 'terminal',
     harness: 'Codex',
     creationDate: state.firstTs,
     lastMessageDate: state.lastTs,
