@@ -40,6 +40,7 @@ describe('score-drilldown helpers', () => {
       toDate: '2026-05-14',
       workspaceId: 'ws-1',
       harness: 'Codex',
+      toolProfile: 'codex',
     });
 
     expect(result.current).toEqual({ fromDate: '2026-05-01', toDate: '2026-05-14' });
@@ -48,6 +49,7 @@ describe('score-drilldown helpers', () => {
       toDate: '2026-04-30',
       workspaceId: 'ws-1',
       harness: 'Codex',
+      toolProfile: 'codex',
     });
     expect(result.spanDays).toBe(14);
   });

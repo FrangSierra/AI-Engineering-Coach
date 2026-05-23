@@ -126,6 +126,7 @@ The savings report:
 - estimates skill savings from skill-tagged requests against a non-skill baseline,
 - estimates hardening ROI as a `correlated` before/after reduction in repeated-prompt, retry, and compaction waste per request,
 - converts aggregate savings into calls saved, cost savings, context headroom, waste score, and savings score,
+- preserves one decimal place for savings score so small but nonzero savings are not displayed as `0%`,
 - includes formula, basis, evidence, and confidence labels on every estimate,
 - adds aggregate savings metrics to redacted privacy exports without prompt/response text or raw local identifiers.
 

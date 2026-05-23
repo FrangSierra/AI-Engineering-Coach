@@ -316,6 +316,22 @@ describe('Token Economy savings estimators', () => {
     });
   });
 
+  it('preserves sub-one-percent savings scores instead of rounding real savings to zero', () => {
+    const session = makeSession({
+      requests: [makeRequest({ requestId: 'bulk', promptTokens: 2_000_000, completionTokens: 0 })],
+    });
+    const ledger = createTokenEconomyLedger({ sessions: [session] });
+
+    const report = createTokenEconomySavingsReport({
+      ledger,
+      sessions: [session],
+      compressionSamples: [{ id: 'compressed-harness', originalTokens: 2_000, compressedTokens: 1_000 }],
+    });
+
+    expect(report.totals.savingsTokens).toBe(1_000);
+    expect(report.totals.savingsScore).toBe(0.1);
+  });
+
   it('does not inspect prompt text for repeated-prompt waste unless explicitly allowed', () => {
     const session = makeSession({
       requests: [

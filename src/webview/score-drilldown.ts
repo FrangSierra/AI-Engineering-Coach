@@ -22,7 +22,7 @@ export interface ScoreHistorySummary {
 
 export interface ComparablePeriodFilters {
   current: { fromDate: string; toDate: string };
-  previous: Required<Pick<DateFilter, 'fromDate' | 'toDate'>> & Pick<DateFilter, 'workspaceId' | 'harness'>;
+  previous: Required<Pick<DateFilter, 'fromDate' | 'toDate'>> & Pick<DateFilter, 'workspaceId' | 'harness' | 'toolProfile'>;
   spanDays: number;
 }
 
@@ -119,6 +119,7 @@ export function buildComparablePeriodFilters(
       toDate: toIsoDate(previousEnd),
       workspaceId: filter.workspaceId,
       harness: filter.harness,
+      toolProfile: filter.toolProfile,
     },
     spanDays,
   };

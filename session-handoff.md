@@ -4,6 +4,10 @@
 
 The offline-first localhost MVP port is complete through the MVP trust/value pass. Core extraction, local server/UI reuse, supported MVP pages, offline learning, privacy controls, score consistency, tool-profile-aware recommendations, harness hardening, Context Management calibration, Token Economy ledger/estimators/dashboard, and the final trust/value pass are done.
 
+After `M8-13`, a user-reported calculation check fixed two narrow issues:
+- selected tool profiles now carry into previous comparable score windows, so hardening/context deltas compare the same selected profile;
+- Token Economy savings score keeps one decimal place, so real sub-1% savings no longer rounds to `0%`.
+
 ## Current Task
 
 `M8-13` is complete.
@@ -46,6 +50,17 @@ rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8'));
 
 Result: all listed checks passed.
 
+Run after the user-reported calculation fixes:
+
+```bash
+rtk proxy npx vitest run src/core/token-economy.test.ts src/core/token-economy-dashboard.test.ts src/webview/score-drilldown.test.ts
+rtk npm run typecheck
+rtk npm run build
+rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+```
+
+Result: all listed checks passed.
+
 ## Docs Memory Decision
 
 Added `docs/MVP_TRUST_VALUE_PASS.md` because the audit outcome and Phase 2 gate decisions are durable contributor context.
@@ -53,6 +68,8 @@ Added `docs/MVP_TRUST_VALUE_PASS.md` because the audit outcome and Phase 2 gate 
 Updated `docs/ARCHITECTURE.md` because localhost error-recovery behavior and the next architectural step changed.
 
 No `docs/PRODUCT.md` update was needed because product scope did not change. No `docs/PRIVACY_MODEL.md` update was needed because data movement, storage, exports, and network rules did not change.
+
+After the user-reported calculation fixes, updated `docs/TOKEN_ECONOMY.md` because savings score precision changed. No privacy/product doc update was needed.
 
 `P2-01` is now ready.
 

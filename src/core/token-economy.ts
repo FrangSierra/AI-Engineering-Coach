@@ -996,7 +996,7 @@ function estimateSavingsScore(savingsTokens: number, totalTokens: number): Token
   return {
     id: 'savingsScore',
     label: 'Savings score',
-    value: clampPercent((savingsTokens / totalTokens) * 100),
+    value: clampPercent((savingsTokens / totalTokens) * 100, 1),
     unit: 'percent',
     confidence: 'estimated',
     basis: 'Shows estimated recoverable tokens as a share of current token spend.',
@@ -1095,8 +1095,9 @@ function roundOne(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function clampPercent(value: number): number {
-  return Math.max(0, Math.min(100, Math.round(value)));
+function clampPercent(value: number, decimals = 0): number {
+  const multiplier = 10 ** decimals;
+  return Math.max(0, Math.min(100, Math.round(value * multiplier) / multiplier));
 }
 
 function shortText(text: string): string {

@@ -271,6 +271,14 @@
 - Docs-memory decision: added `docs/MVP_TRUST_VALUE_PASS.md` for durable audit decisions and updated `docs/ARCHITECTURE.md` because localhost error-recovery behavior and the next architectural step changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope, data movement, storage, exports, and network rules did not change.
 - Tracker decision: set `M8-13` to done and unblocked `P2-01` as the next ready task.
 - Next task: `P2-01` design the leaderboard payload schema before any Phase 2 sync/upload/server implementation.
+- Current task: user-reported hardening delta and Token Economy savings skepticism/calculation check.
+- Completed fix: selected tool profile now carries into previous comparable score windows, so hardening/context deltas compare the same selected profile instead of letting the previous period re-infer independently.
+- Completed fix: Token Economy savings score now keeps one decimal place, so a real sub-1% savings ratio no longer rounds down to `0%`.
+- Calculation check: no arithmetic bug found in the hardening `-1 pts` delta itself; it is `current score - previous score` for the comparable prior range. In the screenshot, `22 - 23 = -1`.
+- Added regression coverage in `src/webview/score-drilldown.test.ts` and `src/core/token-economy.test.ts`.
+- Verification passed: `rtk proxy npx vitest run src/core/token-economy.test.ts src/core/token-economy-dashboard.test.ts src/webview/score-drilldown.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`.
+- Docs-memory decision: updated `docs/TOKEN_ECONOMY.md` because savings score precision changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope, data movement, storage, exports, and network rules did not change.
+- Feature tracker decision: no `feature_list.json` status changed because this was a user-reported bug fix outside the ready-task queue. Next ready task remains `P2-01`.
 
 ## Working Notes
 
