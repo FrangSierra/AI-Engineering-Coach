@@ -49,7 +49,7 @@ The localhost Privacy page exposes:
 
 Redacted exports are local downloads only. They keep aggregate counts and non-sensitive analytics metadata. They replace raw session IDs, request IDs, and workspace identifiers with per-export aliases (`session-N`, `request-N`, `workspace-N`) and remove prompt text, response text, file paths, workspace names, exact timestamps, code snippets, tool confirmations, TODO snapshots, and custom instructions.
 
-Redacted exports also include aggregate Token Economy totals and confidence breakdowns. These aggregates keep token counts, local pricing estimates, harness/model buckets, and measured/tokenized/estimated/unknown labels, but do not include raw prompts, responses, file paths, workspace names, exact timestamps, raw session IDs, or raw request IDs.
+Redacted exports also include aggregate Token Economy totals, savings summary, and confidence breakdowns. These aggregates keep token counts, local pricing estimates, harness/model buckets, waste/savings/calls-saved scores, and measured/tokenized/estimated/unknown labels, but do not include raw prompts, responses, file paths, workspace names, exact timestamps, raw session IDs, or raw request IDs.
 
 ## MVP Network Rules
 

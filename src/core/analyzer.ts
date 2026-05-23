@@ -28,7 +28,13 @@ import { InsightsAnalyzer } from './analyzer-insights';
 import { ImageAnalyzer, ImageGalleryData } from './analyzer-images';
 import { AnalyzerBase } from './analyzer-base';
 import { errorCore, infoCore, warnCore } from './log';
-import { createTokenEconomyLedger, type TokenEconomyLedger } from './token-economy';
+import {
+  createTokenEconomyLedger,
+  createTokenEconomySavingsReport,
+  type TokenEconomyLedger,
+  type TokenEconomySavingsOptions,
+  type TokenEconomySavingsReport,
+} from './token-economy';
 
 export class Analyzer {
   private readonly dashboard: DashboardAnalyzer;
@@ -205,6 +211,14 @@ export class Analyzer {
     return createTokenEconomyLedger({
       sessions: this.sessions,
       fullPromptPersistence: options?.fullPromptPersistence,
+    });
+  }
+  getTokenEconomySavingsReport(options?: Omit<TokenEconomySavingsOptions, 'ledger' | 'sessions'> & { fullPromptPersistence?: boolean }): TokenEconomySavingsReport {
+    const ledger = this.getTokenEconomyLedger({ fullPromptPersistence: options?.fullPromptPersistence });
+    return createTokenEconomySavingsReport({
+      ...options,
+      ledger,
+      sessions: this.sessions,
     });
   }
 

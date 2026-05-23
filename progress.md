@@ -247,6 +247,14 @@
 - Docs-memory decision: updated `docs/ARCHITECTURE.md`, `docs/PRIVACY_MODEL.md`, and `docs/TOKEN_ECONOMY.md` because the durable Token Economy data model and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because Token Economy MVP scope was already documented.
 - Tracker decision: set `M8-10` to done and unblocked `M8-11` as next ready task.
 - Next task: `M8-11` add Token Economy savings estimators.
+- Current task: `M8-11` add Token Economy savings estimators.
+- Completed `M8-11`: added Token Economy savings estimator reports for repeated-prompt waste, retry waste, compression savings, skill savings, hardening ROI, calls saved, cost savings, context headroom, waste score, and savings score, with explicit formula, basis, evidence, unit, and confidence labels.
+- Added aggregate Token Economy savings summary to redacted privacy exports without raw prompt/response text or raw local identifiers. Prompt-text repeated-prompt analysis remains disabled by default unless the caller explicitly allows local prompt text analysis.
+- Added focused coverage in `src/core/token-economy.test.ts` and `src/local-app/privacy.test.ts` for estimator formulas, before/after comparisons, missing baseline behavior, confidence labels, no fake precision, and privacy-safe export aggregation.
+- Verification passed: `rtk proxy npx vitest run src/core/token-economy.test.ts src/local-app/privacy.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md`, `docs/PRIVACY_MODEL.md`, and `docs/TOKEN_ECONOMY.md` because the durable Token Economy estimator API and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because product scope was already current.
+- Tracker decision: set `M8-11` to done and unblocked `M8-12` as next ready task.
+- Next task: `M8-12` expose Token Economy dashboard.
 
 ## Working Notes
 

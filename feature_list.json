@@ -311,9 +311,9 @@
       "name": "Add Token Economy savings estimators",
       "description": "Compute token waste, savings, cost estimate, context headroom, repeated-prompt waste, retry waste, compression savings, skill savings, hardening ROI, and calls-saved estimates with explicit formulas and confidence labels.",
       "dependencies": ["M8-10"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests cover each estimator, before/after period comparisons, measured-vs-estimated labeling, missing baseline behavior, no fake precision, and no network pricing calls.",
-      "evidence": ""
+      "evidence": "2026-05-23: Added Token Economy savings estimators in `src/core/token-economy.ts` for repeated-prompt waste, retry waste, compression savings, skill savings, hardening ROI, calls saved, cost savings, context headroom, waste score, and savings score, with formula/basis/evidence/confidence labels. Redacted privacy exports now include aggregate savings summary only. Verified with `rtk proxy npx vitest run src/core/token-economy.test.ts src/local-app/privacy.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, and JSON validation."
     },
     {
       "id": "M8-12",
@@ -321,7 +321,7 @@
       "name": "Expose Token Economy dashboard",
       "description": "Add a full Token Economy tab with score cards, trend charts, cost and savings graphics, top token sinks, top savings opportunities, tool/model/workspace filters, drilldowns, history, and confidence labels.",
       "dependencies": ["M8-11"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Playwright verifies the Token Economy tab, graphics, filters, drilldowns, missing-data states, measured/estimated labels, savings history, and local pricing controls. Unit tests cover any chart/detail projection helpers.",
       "evidence": ""
     },

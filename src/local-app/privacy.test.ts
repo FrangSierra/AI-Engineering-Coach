@@ -160,6 +160,15 @@ describe('redacted privacy export', () => {
       inputTokens: 2000,
       outputTokens: 400,
       byHarness: { Codex: { entries: 2, totalTokens: 2400 } },
+      savings: {
+        wasteTokens: 0,
+        savingsTokens: 0,
+        costSavingsUsd: null,
+        callsSaved: 0,
+        wasteScore: 100,
+        savingsScore: 0,
+        confidence: 'estimated',
+      },
     });
     expect(exported.sessions[0].requests[0]).toMatchObject({
       requestId: 'request-1',

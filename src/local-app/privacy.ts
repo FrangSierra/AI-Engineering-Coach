@@ -6,7 +6,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { getLocalAppCachePaths, getLocalAppDataDir, type LocalAppCachePaths } from '../core/cache';
-import { createTokenEconomyExportSummary, createTokenEconomyLedger, type TokenEconomyExportSummary } from '../core/token-economy';
+import {
+  createTokenEconomyExportSummary,
+  createTokenEconomyLedger,
+  createTokenEconomySavingsReport,
+  type TokenEconomyExportSummary,
+} from '../core/token-economy';
 import type { Session, SessionRequest } from '../core/types';
 
 export interface PrivacySettings {
@@ -203,10 +208,16 @@ export function createRedactedExport(options: {
   exportedAt?: string;
 }): RedactedExport {
   const settings = options.settings ?? defaultPrivacySettings();
-  const tokenEconomy = createTokenEconomyExportSummary(createTokenEconomyLedger({
+  const ledger = createTokenEconomyLedger({
     sessions: options.sessions,
     fullPromptPersistence: settings.fullPromptPersistence,
-  }));
+  });
+  const savingsReport = createTokenEconomySavingsReport({
+    ledger,
+    sessions: options.sessions,
+    allowPromptTextAnalysis: settings.fullPromptPersistence,
+  });
+  const tokenEconomy = createTokenEconomyExportSummary(ledger, savingsReport);
   const harnesses = [...new Set(options.sessions.map(session => session.harness))].sort();
   const workspaceAliases = new Map<string, string>();
   const sessionAliases = new Map<string, string>();

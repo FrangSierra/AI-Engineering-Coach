@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { MODEL_TOKEN_RATES, type TokenRate } from './constants';
+import { CONTEXT_WINDOW_DEFAULT, MODEL_TOKEN_RATES, type TokenRate } from './constants';
 import { normalizeModel, toDateStr } from './helpers';
 import type { ModelUsage, Session, SessionRequest } from './types/session-types';
 
@@ -98,6 +98,79 @@ export interface TokenEconomyExportSummary {
   byHarness: Record<string, { entries: number; totalTokens: number }>;
   byModel: Record<string, { entries: number; totalTokens: number; costUsd: number }>;
   pricing: Pick<TokenEconomyPricingAssumptions, 'source' | 'modelsWithKnownPricing' | 'modelsWithUnknownPricing'>;
+  savings?: {
+    wasteTokens: number;
+    savingsTokens: number;
+    costSavingsUsd: number | null;
+    callsSaved: number | null;
+    wasteScore: number | null;
+    savingsScore: number | null;
+    confidence: TokenEconomyConfidence;
+  };
+}
+
+export type TokenEconomyEstimateUnit = 'tokens' | 'usd' | 'calls' | 'percent';
+
+export interface TokenEconomyEstimate {
+  id: string;
+  label: string;
+  value: number | null;
+  unit: TokenEconomyEstimateUnit;
+  confidence: TokenEconomyConfidence;
+  basis: string;
+  formula: string;
+  evidence: string[];
+}
+
+export interface TokenEconomyCompressionSample {
+  id: string;
+  label?: string;
+  originalText?: string;
+  compressedText?: string;
+  originalTokens?: number;
+  compressedTokens?: number;
+}
+
+export interface TokenEconomySavingsReport {
+  generatedAt: string;
+  totals: {
+    wasteTokens: number;
+    savingsTokens: number;
+    costSavingsUsd: number | null;
+    callsSaved: number | null;
+    wasteScore: number | null;
+    savingsScore: number | null;
+  };
+  estimates: {
+    repeatedPromptWaste: TokenEconomyEstimate;
+    retryWaste: TokenEconomyEstimate;
+    compressionSavings: TokenEconomyEstimate;
+    skillSavings: TokenEconomyEstimate;
+    hardeningSavings: TokenEconomyEstimate;
+    callsSaved: TokenEconomyEstimate;
+    costSavings: TokenEconomyEstimate;
+    contextHeadroom: TokenEconomyEstimate;
+    wasteScore: TokenEconomyEstimate;
+    savingsScore: TokenEconomyEstimate;
+  };
+  comparison: {
+    baselineRequestCount: number | null;
+    currentRequestCount: number;
+    baselineWastePerRequest: number | null;
+    currentWastePerRequest: number;
+  };
+}
+
+export interface TokenEconomySavingsOptions {
+  ledger: TokenEconomyLedger;
+  sessions: Session[];
+  allowPromptTextAnalysis?: boolean;
+  baseline?: {
+    ledger: TokenEconomyLedger;
+    sessions: Session[];
+    label?: string;
+  };
+  compressionSamples?: TokenEconomyCompressionSample[];
 }
 
 interface AttributedUsage {
@@ -109,11 +182,65 @@ interface AttributedUsage {
 }
 
 const CONFIDENCES: TokenEconomyConfidence[] = ['measured', 'tokenized', 'estimated', 'correlated', 'unknown'];
+const PROMPT_CLUSTER_MIN_LENGTH = 15;
 
 export function estimateTokensFromText(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   return Math.max(1, Math.ceil(trimmed.length / 4));
+}
+
+export function createTokenEconomySavingsReport(options: TokenEconomySavingsOptions): TokenEconomySavingsReport {
+  const current = createSavingsPeriod(options.ledger, options.sessions, options.allowPromptTextAnalysis === true);
+  const baseline = options.baseline
+    ? createSavingsPeriod(options.baseline.ledger, options.baseline.sessions, options.allowPromptTextAnalysis === true)
+    : null;
+  const repeatedPromptWaste = estimateRepeatedPromptWaste(current);
+  const retryWaste = estimateRetryWaste(current);
+  const compressionSavings = estimateCompressionSavings(options.compressionSamples ?? []);
+  const skillSavings = estimateSkillSavings(current, baseline);
+  const hardeningSavings = estimateHardeningSavings(current, baseline, options.baseline?.label);
+  const savingsTokens = Math.round(
+    valueOrZero(compressionSavings.value)
+    + valueOrZero(skillSavings.value)
+    + valueOrZero(hardeningSavings.value),
+  );
+  const wasteTokens = Math.round(valueOrZero(repeatedPromptWaste.value) + valueOrZero(retryWaste.value));
+  const callsSaved = estimateCallsSaved(savingsTokens, current.avgTotalTokensPerRequest);
+  const costSavings = estimateCostSavings(savingsTokens, options.ledger);
+  const contextHeadroom = estimateContextHeadroom(options.ledger);
+  const wasteScore = estimateWasteScore(wasteTokens, options.ledger.totals.totalTokens);
+  const savingsScore = estimateSavingsScore(savingsTokens, options.ledger.totals.totalTokens);
+
+  return {
+    generatedAt: new Date().toISOString(),
+    totals: {
+      wasteTokens,
+      savingsTokens,
+      costSavingsUsd: costSavings.value,
+      callsSaved: callsSaved.value,
+      wasteScore: wasteScore.value,
+      savingsScore: savingsScore.value,
+    },
+    estimates: {
+      repeatedPromptWaste,
+      retryWaste,
+      compressionSavings,
+      skillSavings,
+      hardeningSavings,
+      callsSaved,
+      costSavings,
+      contextHeadroom,
+      wasteScore,
+      savingsScore,
+    },
+    comparison: {
+      baselineRequestCount: baseline?.requestCount ?? null,
+      currentRequestCount: current.requestCount,
+      baselineWastePerRequest: baseline ? roundOne(baseline.wasteTokens / Math.max(1, baseline.requestCount)) : null,
+      currentWastePerRequest: roundOne(current.wasteTokens / Math.max(1, current.requestCount)),
+    },
+  };
 }
 
 export function createTokenEconomyLedger(options: TokenEconomyLedgerOptions): TokenEconomyLedger {
@@ -133,7 +260,10 @@ export function createTokenEconomyLedger(options: TokenEconomyLedgerOptions): To
   };
 }
 
-export function createTokenEconomyExportSummary(ledger: TokenEconomyLedger): TokenEconomyExportSummary {
+export function createTokenEconomyExportSummary(
+  ledger: TokenEconomyLedger,
+  savingsReport?: TokenEconomySavingsReport,
+): TokenEconomyExportSummary {
   const byHarness: TokenEconomyExportSummary['byHarness'] = {};
   const byModel: TokenEconomyExportSummary['byModel'] = {};
   for (const entry of ledger.entries) {
@@ -151,7 +281,7 @@ export function createTokenEconomyExportSummary(ledger: TokenEconomyLedger): Tok
     byModel[entry.model] = modelEntry;
   }
 
-  return {
+  const summary: TokenEconomyExportSummary = {
     entries: ledger.totals.entries,
     totalTokens: ledger.totals.totalTokens,
     inputTokens: ledger.totals.inputTokens,
@@ -167,6 +297,16 @@ export function createTokenEconomyExportSummary(ledger: TokenEconomyLedger): Tok
       modelsWithUnknownPricing: ledger.pricingAssumptions.modelsWithUnknownPricing,
     },
   };
+  if (savingsReport) {
+    summary.savings = {
+      ...savingsReport.totals,
+      confidence: combineConfidence(
+        savingsReport.estimates.wasteScore.confidence,
+        savingsReport.estimates.savingsScore.confidence,
+      ),
+    };
+  }
+  return summary;
 }
 
 function attributeTokenUsage(sessions: Session[]): Map<SessionRequest, AttributedUsage> {
@@ -548,4 +688,418 @@ function roundModelBuckets<T extends Record<string, { entries: number; totalToke
     bucket.costUsd = roundUsd(bucket.costUsd);
   }
   return buckets;
+}
+
+interface SavingsRequestRecord {
+  session: Session;
+  request: SessionRequest;
+  entry: TokenEconomyLedgerEntry | null;
+  normalizedPrompt: string | null;
+  totalTokens: number | null;
+  inputTokens: number | null;
+}
+
+interface SavingsPeriod {
+  records: SavingsRequestRecord[];
+  requestCount: number;
+  avgTotalTokensPerRequest: number | null;
+  repeatedPromptWasteTokens: number;
+  retryWasteTokens: number;
+  compactionCount: number;
+  compactionWasteTokens: number;
+  wasteTokens: number;
+  skilledInputAvg: number | null;
+  unskilledInputAvg: number | null;
+  skilledRequestCount: number;
+  promptTextAllowed: boolean;
+}
+
+function createSavingsPeriod(ledger: TokenEconomyLedger, sessions: Session[], allowPromptTextAnalysis: boolean): SavingsPeriod {
+  const entries = new Map(ledger.entries.map(entry => [entry.id, entry]));
+  const records: SavingsRequestRecord[] = [];
+  for (const session of sessions) {
+    for (const request of session.requests) {
+      const entry = entries.get(`${session.sessionId}:${request.requestId}`) ?? null;
+      records.push({
+        session,
+        request,
+        entry,
+        normalizedPrompt: allowPromptTextAnalysis ? normalizePromptForSavings(request.messageText) : null,
+        totalTokens: entry?.totalTokens.value ?? null,
+        inputTokens: entry?.inputTokens.value ?? null,
+      });
+    }
+  }
+
+  const repeatedPromptWasteTokens = computeRepeatedPromptWaste(records, allowPromptTextAnalysis).tokens;
+  const retryWasteTokens = computeRetryWaste(records).tokens;
+  const compactionCount = records.filter(record => record.request.compaction != null).length;
+  const avgTotalTokensPerRequest = average(records.map(record => record.totalTokens));
+  const compactionWasteTokens = avgTotalTokensPerRequest == null ? 0 : Math.round(compactionCount * avgTotalTokensPerRequest * 0.5);
+  const skilled = records.filter(record => record.request.skillsUsed.length > 0);
+  const unskilled = records.filter(record => record.request.skillsUsed.length === 0);
+
+  return {
+    records,
+    requestCount: records.length,
+    avgTotalTokensPerRequest,
+    repeatedPromptWasteTokens,
+    retryWasteTokens,
+    compactionCount,
+    compactionWasteTokens,
+    wasteTokens: repeatedPromptWasteTokens + retryWasteTokens + compactionWasteTokens,
+    skilledInputAvg: average(skilled.map(record => record.inputTokens)),
+    unskilledInputAvg: average(unskilled.map(record => record.inputTokens)),
+    skilledRequestCount: skilled.length,
+    promptTextAllowed: allowPromptTextAnalysis,
+  };
+}
+
+function estimateRepeatedPromptWaste(period: SavingsPeriod): TokenEconomyEstimate {
+  if (!period.promptTextAllowed) {
+    return unknownEstimate(
+      'repeatedPromptWaste',
+      'Repeated prompt waste',
+      'tokens',
+      'Prompt text analysis is disabled; repeated-prompt waste uses no raw prompt text by default.',
+      'sum(input tokens for duplicate prompts after first occurrence)',
+    );
+  }
+  const result = computeRepeatedPromptWaste(period.records, true);
+  return {
+    id: 'repeatedPromptWaste',
+    label: 'Repeated prompt waste',
+    value: result.tokens,
+    unit: 'tokens',
+    confidence: 'estimated',
+    basis: 'Near-duplicate prompt groups are inferred locally; first occurrence is treated as necessary and later repeats as waste.',
+    formula: 'sum(input tokens for duplicate prompts after first occurrence)',
+    evidence: result.evidence,
+  };
+}
+
+function estimateRetryWaste(period: SavingsPeriod): TokenEconomyEstimate {
+  const result = computeRetryWaste(period.records);
+  return {
+    id: 'retryWaste',
+    label: 'Retry waste',
+    value: result.tokens,
+    unit: 'tokens',
+    confidence: result.flagged === 0 && result.unknown === period.records.length ? 'unknown' : 'estimated',
+    basis: 'Canceled, errored, pending, and explicit retry turns are treated as retry-loop waste.',
+    formula: 'sum(total tokens for retry/canceled/errored/pending turns)',
+    evidence: result.evidence,
+  };
+}
+
+function estimateCompressionSavings(samples: TokenEconomyCompressionSample[]): TokenEconomyEstimate {
+  if (samples.length === 0) {
+    return unknownEstimate(
+      'compressionSavings',
+      'Compression savings',
+      'tokens',
+      'No original/compressed samples were provided.',
+      'sum(max(0, original tokens - compressed tokens))',
+    );
+  }
+  let tokens = 0;
+  let sawTokenized = false;
+  const evidence: string[] = [];
+  for (const sample of samples) {
+    const original = sanitizeTokenCount(sample.originalTokens)
+      ?? (sample.originalText ? estimateTokensFromText(sample.originalText) : null);
+    const compressed = sanitizeTokenCount(sample.compressedTokens)
+      ?? (sample.compressedText ? estimateTokensFromText(sample.compressedText) : null);
+    if (sample.originalTokens == null || sample.compressedTokens == null) {
+      sawTokenized = sawTokenized || sample.originalText != null || sample.compressedText != null;
+    }
+    if (original == null || compressed == null) {
+      evidence.push(`${sample.label ?? sample.id}: missing original or compressed token count`);
+      continue;
+    }
+    const delta = Math.max(0, original - compressed);
+    tokens += delta;
+    evidence.push(`${sample.label ?? sample.id}: ${original} -> ${compressed} tokens (${delta} saved)`);
+  }
+  return {
+    id: 'compressionSavings',
+    label: 'Compression savings',
+    value: Math.round(tokens),
+    unit: 'tokens',
+    confidence: sawTokenized ? 'tokenized' : 'measured',
+    basis: 'Compares original and compressed instruction/prompt text or explicit token counts supplied by local callers.',
+    formula: 'sum(max(0, original tokens - compressed tokens))',
+    evidence,
+  };
+}
+
+function estimateSkillSavings(current: SavingsPeriod, baseline: SavingsPeriod | null): TokenEconomyEstimate {
+  if (current.skilledRequestCount === 0) {
+    return {
+      id: 'skillSavings',
+      label: 'Skill savings',
+      value: 0,
+      unit: 'tokens',
+      confidence: 'estimated',
+      basis: 'No skill-tagged requests were observed in the current period.',
+      formula: 'max(0, baseline avg input - skilled avg input) * skilled request count',
+      evidence: ['0 current requests used skills.'],
+    };
+  }
+  const baselineAvg = baseline?.unskilledInputAvg ?? current.unskilledInputAvg;
+  if (baselineAvg == null || current.skilledInputAvg == null) {
+    return unknownEstimate(
+      'skillSavings',
+      'Skill savings',
+      'tokens',
+      'Skill savings require skill-tagged requests plus a non-skill baseline with input-token data.',
+      'max(0, baseline avg input - skilled avg input) * skilled request count',
+    );
+  }
+  const value = Math.round(Math.max(0, baselineAvg - current.skilledInputAvg) * current.skilledRequestCount);
+  return {
+    id: 'skillSavings',
+    label: 'Skill savings',
+    value,
+    unit: 'tokens',
+    confidence: 'estimated',
+    basis: 'Compares average input tokens for skill-tagged requests against non-skill baseline prompts.',
+    formula: 'max(0, baseline avg input - skilled avg input) * skilled request count',
+    evidence: [
+      `${current.skilledRequestCount} current requests used skills.`,
+      `baseline avg input ${roundOne(baselineAvg)} tokens; skilled avg input ${roundOne(current.skilledInputAvg)} tokens.`,
+    ],
+  };
+}
+
+function estimateHardeningSavings(current: SavingsPeriod, baseline: SavingsPeriod | null, baselineLabel?: string): TokenEconomyEstimate {
+  if (!baseline) {
+    return unknownEstimate(
+      'hardeningSavings',
+      'Hardening ROI',
+      'tokens',
+      'Hardening ROI requires a previous comparable period.',
+      'max(0, baseline waste/request - current waste/request) * current request count',
+    );
+  }
+  const baselineRate = baseline.wasteTokens / Math.max(1, baseline.requestCount);
+  const currentRate = current.wasteTokens / Math.max(1, current.requestCount);
+  const value = Math.round(Math.max(0, baselineRate - currentRate) * current.requestCount);
+  return {
+    id: 'hardeningSavings',
+    label: 'Hardening ROI',
+    value,
+    unit: 'tokens',
+    confidence: 'correlated',
+    basis: 'Correlates reduced repeated prompts, retry waste, and compaction pressure with the previous comparable period; it does not prove causality.',
+    formula: 'max(0, baseline waste/request - current waste/request) * current request count',
+    evidence: [
+      `${baselineLabel ?? 'baseline'} waste/request ${roundOne(baselineRate)} tokens.`,
+      `current waste/request ${roundOne(currentRate)} tokens.`,
+      `compactions: ${baseline.compactionCount} baseline, ${current.compactionCount} current.`,
+    ],
+  };
+}
+
+function estimateCallsSaved(savingsTokens: number, avgTotalTokensPerRequest: number | null): TokenEconomyEstimate {
+  if (avgTotalTokensPerRequest == null || avgTotalTokensPerRequest <= 0) {
+    return unknownEstimate(
+      'callsSaved',
+      'Calls saved',
+      'calls',
+      'Calls-saved estimate requires average current tokens per request.',
+      'total savings tokens / average current total tokens per request',
+    );
+  }
+  return {
+    id: 'callsSaved',
+    label: 'Calls saved',
+    value: roundOne(savingsTokens / avgTotalTokensPerRequest),
+    unit: 'calls',
+    confidence: 'estimated',
+    basis: 'Converts estimated token savings into avoided average-size requests.',
+    formula: 'total savings tokens / average current total tokens per request',
+    evidence: [`${savingsTokens} savings tokens / ${roundOne(avgTotalTokensPerRequest)} avg tokens per request.`],
+  };
+}
+
+function estimateCostSavings(savingsTokens: number, ledger: TokenEconomyLedger): TokenEconomyEstimate {
+  if (ledger.totals.totalTokens <= 0 || ledger.totals.costUsd <= 0) {
+    return unknownEstimate(
+      'costSavings',
+      'Cost savings',
+      'usd',
+      'Cost savings require known local pricing and current token totals.',
+      'total savings tokens * (current cost / current total tokens)',
+    );
+  }
+  const usd = roundUsd(savingsTokens * (ledger.totals.costUsd / ledger.totals.totalTokens));
+  return {
+    id: 'costSavings',
+    label: 'Cost savings',
+    value: usd,
+    unit: 'usd',
+    confidence: 'estimated',
+    basis: 'Applies the current blended local pricing rate to estimated saved tokens; no network pricing lookup is used.',
+    formula: 'total savings tokens * (current cost / current total tokens)',
+    evidence: [`${savingsTokens} savings tokens at current blended local rate.`],
+  };
+}
+
+function estimateContextHeadroom(ledger: TokenEconomyLedger): TokenEconomyEstimate {
+  const knownInputs = ledger.entries
+    .map(entry => entry.inputTokens.value)
+    .filter((value): value is number => value != null);
+  if (knownInputs.length === 0) {
+    return unknownEstimate(
+      'contextHeadroom',
+      'Context headroom',
+      'percent',
+      'Context headroom requires input-token data.',
+      '100 - max(input tokens / assumed context window * 100)',
+    );
+  }
+  const peakInput = Math.max(...knownInputs);
+  const headroom = Math.max(0, Math.round(100 - (peakInput / CONTEXT_WINDOW_DEFAULT) * 100));
+  return {
+    id: 'contextHeadroom',
+    label: 'Context headroom',
+    value: headroom,
+    unit: 'percent',
+    confidence: 'estimated',
+    basis: `Uses ${CONTEXT_WINDOW_DEFAULT.toLocaleString()} tokens as the default context-window assumption.`,
+    formula: '100 - max(input tokens / assumed context window * 100)',
+    evidence: [`Peak known input was ${Math.round(peakInput)} tokens.`],
+  };
+}
+
+function estimateWasteScore(wasteTokens: number, totalTokens: number): TokenEconomyEstimate {
+  if (totalTokens <= 0) {
+    return unknownEstimate('wasteScore', 'Waste score', 'percent', 'Waste score requires current total tokens.', '100 - waste tokens / total tokens * 100');
+  }
+  return {
+    id: 'wasteScore',
+    label: 'Waste score',
+    value: clampPercent(100 - (wasteTokens / totalTokens) * 100),
+    unit: 'percent',
+    confidence: 'estimated',
+    basis: 'Higher is better; repeated-prompt and retry waste lower the score.',
+    formula: '100 - waste tokens / total tokens * 100',
+    evidence: [`${wasteTokens} waste tokens out of ${totalTokens} total tokens.`],
+  };
+}
+
+function estimateSavingsScore(savingsTokens: number, totalTokens: number): TokenEconomyEstimate {
+  if (totalTokens <= 0) {
+    return unknownEstimate('savingsScore', 'Savings score', 'percent', 'Savings score requires current total tokens.', 'savings tokens / total tokens * 100');
+  }
+  return {
+    id: 'savingsScore',
+    label: 'Savings score',
+    value: clampPercent((savingsTokens / totalTokens) * 100),
+    unit: 'percent',
+    confidence: 'estimated',
+    basis: 'Shows estimated recoverable tokens as a share of current token spend.',
+    formula: 'savings tokens / total tokens * 100',
+    evidence: [`${savingsTokens} savings tokens out of ${totalTokens} total tokens.`],
+  };
+}
+
+function computeRepeatedPromptWaste(records: SavingsRequestRecord[], allowed: boolean): { tokens: number; evidence: string[] } {
+  if (!allowed) return { tokens: 0, evidence: [] };
+  const groups = new Map<string, SavingsRequestRecord[]>();
+  for (const record of records) {
+    if (!record.normalizedPrompt) continue;
+    const group = groups.get(record.normalizedPrompt) ?? [];
+    group.push(record);
+    groups.set(record.normalizedPrompt, group);
+  }
+  let tokens = 0;
+  const evidence: string[] = [];
+  for (const group of [...groups.values()].filter(items => items.length > 1)) {
+    const sorted = [...group].sort((a, b) => (a.request.timestamp ?? 0) - (b.request.timestamp ?? 0));
+    const duplicateTokens = sorted.slice(1).reduce((sum, record) => sum + (record.inputTokens ?? 0), 0);
+    tokens += duplicateTokens;
+    evidence.push(`${shortText(sorted[0].request.messageText)} repeated ${sorted.length} times; ${Math.round(duplicateTokens)} duplicate input tokens.`);
+  }
+  return { tokens: Math.round(tokens), evidence: evidence.slice(0, 8) };
+}
+
+function computeRetryWaste(records: SavingsRequestRecord[]): { tokens: number; flagged: number; unknown: number; evidence: string[] } {
+  let tokens = 0;
+  let flagged = 0;
+  let unknown = 0;
+  const evidence: string[] = [];
+  for (const record of records) {
+    const retry = isRetryLike(record.request);
+    if (!retry) {
+      if (record.totalTokens == null) unknown++;
+      continue;
+    }
+    flagged++;
+    tokens += record.totalTokens ?? 0;
+    evidence.push(`${record.session.workspaceName || record.session.workspaceId}: ${retry}; ${Math.round(record.totalTokens ?? 0)} tokens.`);
+  }
+  return { tokens: Math.round(tokens), flagged, unknown, evidence: evidence.slice(0, 8) };
+}
+
+function isRetryLike(request: SessionRequest): string | null {
+  if (request.isCanceled) return 'canceled request';
+  if (request.endState === 'errored') return 'errored request';
+  if (request.endState === 'pending') return 'pending request';
+  const text = request.messageText.toLowerCase();
+  if (/\b(retry|try again|same error|still fails|still failing|failed again|fix failed|test failed|tests failed)\b/.test(text)) {
+    return 'retry/failure prompt';
+  }
+  return null;
+}
+
+function normalizePromptForSavings(raw: string): string | null {
+  const text = raw.trim();
+  if (text.length < PROMPT_CLUSTER_MIN_LENGTH || text.length > 2000) return null;
+  const normalized = text
+    .toLowerCase()
+    .replaceAll(/`[^`]*`/g, ' CODE ')
+    .replaceAll(/"[^"]*"/g, ' STR ')
+    .replaceAll(/'[^']*'/g, ' STR ')
+    .replaceAll(/\/[\w./-]+/g, ' PATH ')
+    .replaceAll(/\d+/g, ' NUM ')
+    .replaceAll(/[^a-z\s]/g, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+  if (!normalized || /^(continue|try again|retry|yes|no)$/.test(normalized)) return null;
+  return normalized;
+}
+
+function average(values: Array<number | null>): number | null {
+  const known = values.filter((value): value is number => value != null && Number.isFinite(value));
+  if (known.length === 0) return null;
+  return known.reduce((sum, value) => sum + value, 0) / known.length;
+}
+
+function unknownEstimate(
+  id: string,
+  label: string,
+  unit: TokenEconomyEstimateUnit,
+  basis: string,
+  formula: string,
+): TokenEconomyEstimate {
+  return { id, label, value: null, unit, confidence: 'unknown', basis, formula, evidence: [] };
+}
+
+function valueOrZero(value: number | null): number {
+  return value ?? 0;
+}
+
+function roundOne(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function clampPercent(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function shortText(text: string): string {
+  const trimmed = text.replaceAll(/\s+/g, ' ').trim();
+  return trimmed.length > 80 ? `${trimmed.slice(0, 77)}...` : trimmed;
 }

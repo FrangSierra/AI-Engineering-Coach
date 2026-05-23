@@ -107,7 +107,7 @@ These can be correlated estimates unless direct before/after proof exists.
 
 ## Current Implementation
 
-The core data-model phase is implemented in `src/core/token-economy.ts`.
+The core data-model and savings-estimator phases are implemented in `src/core/token-economy.ts`.
 
 The ledger:
 - creates one entry per request,
@@ -118,4 +118,14 @@ The ledger:
 - applies local static pricing assumptions without network calls,
 - exports aggregate-only Token Economy summaries through redacted privacy export.
 
-Savings estimators, UI charts, dashboards, and Phase 2 upload previews are not implemented yet.
+The savings report:
+- computes repeated-prompt waste only when local prompt-text analysis is explicitly allowed,
+- computes retry waste from canceled, errored, pending, and retry/failure-marked turns,
+- computes compression savings from provided original/compressed token counts or allowed text,
+- estimates skill savings from skill-tagged requests against a non-skill baseline,
+- estimates hardening ROI as a `correlated` before/after reduction in repeated-prompt, retry, and compaction waste per request,
+- converts aggregate savings into calls saved, cost savings, context headroom, waste score, and savings score,
+- includes formula, basis, evidence, and confidence labels on every estimate,
+- adds aggregate savings metrics to redacted privacy exports without prompt/response text or raw local identifiers.
+
+UI charts, dashboards, local pricing controls, and Phase 2 upload previews are not implemented yet.
