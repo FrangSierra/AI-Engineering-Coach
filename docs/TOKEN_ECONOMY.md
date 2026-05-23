@@ -104,3 +104,18 @@ These can be correlated estimates unless direct before/after proof exists.
 2. Savings estimators: implement repeated-prompt, retry, compression, skill, hardening, and call-saved estimates with formulas.
 3. UI and visualizations: build the Token Economy tab with charts, score cards, drilldowns, history, and filters.
 4. Verification and trust pass: test measured vs estimated labeling, privacy behavior, missing-data states, and usefulness.
+
+## Current Implementation
+
+The core data-model phase is implemented in `src/core/token-economy.ts`.
+
+The ledger:
+- creates one entry per request,
+- uses log-reported counters as `measured`,
+- attributes session shutdown `modelUsage` counters across requests as `measured` with `session-aggregate` source,
+- tokenizes prompt/response text locally only when full-prompt persistence is enabled,
+- keeps missing token data as `unknown` when raw text cannot be used,
+- applies local static pricing assumptions without network calls,
+- exports aggregate-only Token Economy summaries through redacted privacy export.
+
+Savings estimators, UI charts, dashboards, and Phase 2 upload previews are not implemented yet.

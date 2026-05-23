@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { getLocalAppCachePaths, getLocalAppDataDir, type LocalAppCachePaths } from '../core/cache';
+import { createTokenEconomyExportSummary, createTokenEconomyLedger, type TokenEconomyExportSummary } from '../core/token-economy';
 import type { Session, SessionRequest } from '../core/types';
 
 export interface PrivacySettings {
@@ -45,6 +46,7 @@ export interface RedactedExport {
     harnesses: string[];
   };
   settings: PrivacySettings;
+  tokenEconomy: TokenEconomyExportSummary;
   sessions: RedactedSession[];
 }
 
@@ -200,6 +202,11 @@ export function createRedactedExport(options: {
   settings?: PrivacySettings;
   exportedAt?: string;
 }): RedactedExport {
+  const settings = options.settings ?? defaultPrivacySettings();
+  const tokenEconomy = createTokenEconomyExportSummary(createTokenEconomyLedger({
+    sessions: options.sessions,
+    fullPromptPersistence: settings.fullPromptPersistence,
+  }));
   const harnesses = [...new Set(options.sessions.map(session => session.harness))].sort();
   const workspaceAliases = new Map<string, string>();
   const sessionAliases = new Map<string, string>();
@@ -225,7 +232,8 @@ export function createRedactedExport(options: {
       workspaces: workspaceAliases.size,
       harnesses,
     },
-    settings: options.settings ?? defaultPrivacySettings(),
+    settings,
+    tokenEconomy,
     sessions: options.sessions.map(session => ({
       sessionId: aliasFor(sessionAliases, session.sessionId, 'session'),
       workspaceId: aliasFor(workspaceAliases, workspaceKey(session), 'workspace'),

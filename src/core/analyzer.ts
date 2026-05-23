@@ -28,6 +28,7 @@ import { InsightsAnalyzer } from './analyzer-insights';
 import { ImageAnalyzer, ImageGalleryData } from './analyzer-images';
 import { AnalyzerBase } from './analyzer-base';
 import { errorCore, infoCore, warnCore } from './log';
+import { createTokenEconomyLedger, type TokenEconomyLedger } from './token-economy';
 
 export class Analyzer {
   private readonly dashboard: DashboardAnalyzer;
@@ -200,6 +201,12 @@ export class Analyzer {
   getAiCredits(f?: DateFilter): AiCreditData { return this.consumption.getAiCredits(f); }
   getAiCreditBurndown(config: BurndownConfig, f?: DateFilter): AiCreditBurndownData { return this.consumption.getAiCreditBurndown(config, f); }
   getTokenCoverage(f?: DateFilter): TokenCoverageData { return this.consumption.getTokenCoverage(f); }
+  getTokenEconomyLedger(options?: { fullPromptPersistence?: boolean }): TokenEconomyLedger {
+    return createTokenEconomyLedger({
+      sessions: this.sessions,
+      fullPromptPersistence: options?.fullPromptPersistence,
+    });
+  }
 
   getDayTimeline(dateStr?: string, mode?: string, f?: DateFilter): DayTimeline { return this.timeline.getDayTimeline(dateStr, mode, f); }
   getSessions(page: number, pageSize: number, f?: DateFilter, search?: string): SessionList { return this.timeline.getSessions(page, pageSize, f, search); }

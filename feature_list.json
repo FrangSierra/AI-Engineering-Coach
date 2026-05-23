@@ -1,7 +1,7 @@
 {
   "meta": {
     "project": "AI Engineering Coach Localhost Port",
-    "updated": "2026-05-22",
+    "updated": "2026-05-23",
     "policy": "Work exactly one ready task at a time. Add unit tests for non-UI code. Add Playwright coverage for changed UI behavior. Never weaken tests to move forward."
   },
   "features": [
@@ -301,9 +301,9 @@
       "name": "Add Token Economy data model",
       "description": "Create the Token Economy ledger described in `docs/TOKEN_ECONOMY.md`, normalizing measured, tokenized, estimated, correlated, and unknown token metrics across supported local tools without requiring raw prompt persistence.",
       "dependencies": ["M8-09"],
-      "status": "ready",
+      "status": "done",
       "verification": "Unit tests cover ledger entries for log-reported token counters, tokenizer-derived allowed text, missing-token logs, disabled full-prompt persistence, source/confidence labels, pricing assumptions, and privacy-safe export behavior.",
-      "evidence": ""
+      "evidence": "2026-05-23: Added `src/core/token-economy.ts` ledger model for measured log counters, session-aggregated shutdown usage, optional local tokenization, unknown missing-token states, local static pricing assumptions, and aggregate-only privacy export summaries. Verified with `npx vitest run src/core/token-economy.test.ts src/local-app/privacy.test.ts src/local-app/server.test.ts`, `npm run typecheck`, `npm run build`, and JSON validation."
     },
     {
       "id": "M8-11",
@@ -311,7 +311,7 @@
       "name": "Add Token Economy savings estimators",
       "description": "Compute token waste, savings, cost estimate, context headroom, repeated-prompt waste, retry waste, compression savings, skill savings, hardening ROI, and calls-saved estimates with explicit formulas and confidence labels.",
       "dependencies": ["M8-10"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Unit tests cover each estimator, before/after period comparisons, measured-vs-estimated labeling, missing baseline behavior, no fake precision, and no network pricing calls.",
       "evidence": ""
     },

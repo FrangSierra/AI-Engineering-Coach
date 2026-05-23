@@ -239,6 +239,14 @@
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because the durable user-visible Improve/Context Health hardening surface and next architectural step changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and privacy behavior were already current.
 - Tracker decision: set `M8-09` to done and unblocked `M8-10` as next ready task.
 - Next task: `M8-10` add Token Economy data model.
+- Current task: `M8-10` add Token Economy data model.
+- Completed `M8-10`: added `src/core/token-economy.ts` with a Token Economy ledger that creates per-request entries for measured log counters, session shutdown model usage attributed by output-token share, optional locally tokenized prompt/response text when full-prompt persistence is enabled, unknown missing-token states when text cannot be used, local static pricing assumptions, and aggregate confidence buckets.
+- Added aggregate-only Token Economy summary output to redacted privacy exports so local exports retain token totals and confidence labels without raw prompts, responses, file paths, workspace names, timestamps, session IDs, request IDs, or workspace IDs.
+- Added focused coverage in `src/core/token-economy.test.ts` and updated `src/local-app/privacy.test.ts` for measured counters, tokenized allowed text, disabled full-prompt persistence, missing-token behavior, pricing assumptions, session-aggregated usage, and privacy-safe aggregate export behavior.
+- Verification passed: `npx vitest run src/core/token-economy.test.ts src/local-app/privacy.test.ts src/local-app/server.test.ts`; `npm run typecheck`; `npm run build`; `node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md`, `docs/PRIVACY_MODEL.md`, and `docs/TOKEN_ECONOMY.md` because the durable Token Economy data model and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because Token Economy MVP scope was already documented.
+- Tracker decision: set `M8-10` to done and unblocked `M8-11` as next ready task.
+- Next task: `M8-11` add Token Economy savings estimators.
 
 ## Working Notes
 

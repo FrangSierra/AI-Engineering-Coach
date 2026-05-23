@@ -154,6 +154,13 @@ describe('redacted privacy export', () => {
       sessionId: 'session-2',
       workspaceId: 'workspace-1',
     });
+    expect(exported.tokenEconomy).toMatchObject({
+      entries: 2,
+      totalTokens: 2400,
+      inputTokens: 2000,
+      outputTokens: 400,
+      byHarness: { Codex: { entries: 2, totalTokens: 2400 } },
+    });
     expect(exported.sessions[0].requests[0]).toMatchObject({
       requestId: 'request-1',
       timestamp: null,
