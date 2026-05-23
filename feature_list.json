@@ -331,9 +331,9 @@
       "name": "Run MVP trust and value pass",
       "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
       "dependencies": ["M8-12"],
-      "status": "ready",
+      "status": "done",
       "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile, harness-hardening, and Token Economy recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
-      "evidence": ""
+      "evidence": "2026-05-23: Added `docs/MVP_TRUST_VALUE_PASS.md` with keep/fix/defer decisions for score surfaces, Context Health, harness hardening, Token Economy, Privacy/cache, unsupported states, and Phase 2 gating. Fixed localhost error fallbacks so browser users see refresh/cache-clear guidance instead of a VS Code command-palette reload. Verified with `rtk proxy npx vitest run src/webview/webview-smoke.test.ts src/webview/app-client.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and JSON validation."
     },
     {
       "id": "P2-01",
@@ -341,7 +341,7 @@
       "name": "Design leaderboard payload schema",
       "description": "Define opt-in aggregate payload and forbidden fields before any server work.",
       "dependencies": ["M8-13"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Schema tests reject forbidden fields.",
       "evidence": ""
     },

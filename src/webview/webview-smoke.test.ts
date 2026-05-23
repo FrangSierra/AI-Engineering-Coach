@@ -78,4 +78,23 @@ describe('webview DOM smoke (jsdom)', () => {
     expect(p).toBeInstanceOf(Promise);
     // Don't await — would hang waiting for a response.
   });
+
+  it('shows browser-safe reload guidance in localhost error fallbacks', async () => {
+    const globalScope = globalThis as unknown as { acquireVsCodeApi?: () => unknown };
+    const originalAcquire = globalScope.acquireVsCodeApi;
+    delete globalScope.acquireVsCodeApi;
+
+    try {
+      const { withErrorBoundary } = await import('./shared');
+      const host = document.createElement('div');
+      withErrorBoundary('Token Economy', host, () => {
+        throw new Error('boom');
+      });
+
+      expect(host.querySelector('.error-hint')?.textContent).toContain('refreshing the browser page');
+      expect(host.querySelector('.error-hint')?.textContent).not.toContain('Ctrl+Shift+P');
+    } finally {
+      globalScope.acquireVsCodeApi = originalAcquire;
+    }
+  });
 });

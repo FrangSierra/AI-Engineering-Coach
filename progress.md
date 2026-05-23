@@ -263,6 +263,14 @@
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` and `docs/TOKEN_ECONOMY.md` because the durable Token Economy dashboard projection, RPC method, UI surface, and next architectural step changed. No `docs/PRODUCT.md` update was needed because Token Economy MVP scope was already listed. No `docs/PRIVACY_MODEL.md` update was needed because data movement, storage, exports, and network rules did not change.
 - Tracker decision: set `M8-12` to done and unblocked `M8-13` as next ready task.
 - Next task: `M8-13` run MVP trust and value pass.
+- Current task: `M8-13` run MVP trust and value pass.
+- Completed `M8-13`: audited the localhost MVP trust/value surfaces for misleading scores, dead-end states, cache guidance, privacy wording, and Phase 2 readiness. Recorded keep/fix/defer decisions in `docs/MVP_TRUST_VALUE_PASS.md`.
+- Completed fix: localhost error boundaries and error messages now show browser-safe recovery guidance (refresh the browser page or clear local cache from Privacy) instead of telling localhost users to run the VS Code command-palette reload.
+- Added regression coverage in `src/webview/webview-smoke.test.ts` and `tests/e2e-local/local-app.spec.ts` for localhost error fallback copy.
+- Verification passed: `rtk proxy npx vitest run src/webview/webview-smoke.test.ts src/webview/app-client.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; `rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"`.
+- Docs-memory decision: added `docs/MVP_TRUST_VALUE_PASS.md` for durable audit decisions and updated `docs/ARCHITECTURE.md` because localhost error-recovery behavior and the next architectural step changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because product scope, data movement, storage, exports, and network rules did not change.
+- Tracker decision: set `M8-13` to done and unblocked `P2-01` as the next ready task.
+- Next task: `P2-01` design the leaderboard payload schema before any Phase 2 sync/upload/server implementation.
 
 ## Working Notes
 

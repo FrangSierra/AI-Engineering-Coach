@@ -442,6 +442,17 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await expect(page.locator('#content')).toContainText('Redacted export downloaded.');
   await page.locator('#privacy-clear-cache').click();
   await expect(page.locator('#content')).toContainText('Cache cleared');
+  await page.route('http://localhost/api/rpc', async (route) => {
+    await route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'forced local failure' }),
+    });
+  });
+  await page.locator('[data-page="token-economy"]').click();
+  await expect(page.locator('.error-boundary')).toContainText('forced local failure');
+  await expect(page.locator('.error-hint')).toContainText('refreshing the browser page');
+  await expect(page.locator('.error-hint')).not.toContainText('Ctrl+Shift+P');
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
