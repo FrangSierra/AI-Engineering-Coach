@@ -387,6 +387,20 @@ describe('local server', () => {
       modelTotals: expect.objectContaining({ 'gpt-5': 2 }),
     });
 
+    const tokenEconomy = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
+      method: 'getTokenEconomyDashboard',
+      params: {},
+    }));
+    expect(tokenEconomy.statusCode).toBe(200);
+    expect(JSON.parse(tokenEconomy.body).data).toMatchObject({
+      metrics: expect.arrayContaining([
+        expect.objectContaining({ id: 'totalTokens', confidence: 'unknown' }),
+      ]),
+      missingState: expect.stringContaining('No measured or tokenized token counters'),
+      confidenceBreakdown: expect.any(Array),
+      pricing: expect.objectContaining({ source: 'local-static-table' }),
+    });
+
     const deps = await app.routeLocalRequest('POST', '/api/rpc', JSON.stringify({
       method: 'getWorkspaceDeps',
       params: { limit: 1 },

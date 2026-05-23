@@ -52,6 +52,7 @@ import type { ConfigHealthData } from './config-types';
 import type { InsightsData } from './insights-types';
 import type { ContextManagementData, FlowStateData, WorkspaceContextSessionsData } from './context-types';
 import type { ImageGalleryData } from '../analyzer-images';
+import type { TokenEconomyDashboardData, TokenEconomyDashboardFilter } from '../token-economy-dashboard';
 
 /* RPC method map: method name -> { params, result } */
 export interface RpcMethodMap {
@@ -68,6 +69,7 @@ export interface RpcMethodMap {
   getAiCredits: { params: DateFilter | undefined; result: AiCreditData };
   getAiCreditBurndown: { params: { config: BurndownConfig; filter?: DateFilter }; result: AiCreditBurndownData };
   getTokenCoverage: { params: DateFilter | undefined; result: TokenCoverageData };
+  getTokenEconomyDashboard: { params: TokenEconomyDashboardFilter | undefined; result: TokenEconomyDashboardData };
   getDayTimeline: { params: { date?: string; mode?: string; filter?: DateFilter }; result: DayTimeline };
   getSessions: { params: { page: number; pageSize: number; filter?: DateFilter; search?: string }; result: SessionList };
   getSessionDetail: { params: { sessionId: string }; result: Session | null };

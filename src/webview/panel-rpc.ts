@@ -40,6 +40,7 @@ import { errorResult, isString, isNumber, isOptionalString, isRecord } from './p
 import { DSL_CHEATSHEET } from './dsl-cheatsheet';
 import { FF_TOKEN_REPORTING_ENABLED } from '../core/constants';
 import { compileNaturalLanguageRuleWithVsCode } from './vscode-rule-compiler';
+import { createTokenEconomyDashboard, type TokenEconomyDashboardFilter } from '../core/token-economy-dashboard';
 
 /**
  * Pick `reqs` or `sessions` based on scope and return them typed as
@@ -63,6 +64,13 @@ export function validateDateFilter(p: Record<string, unknown>): DateFilter | und
   if (p.toolProfile === 'codex' || p.toolProfile === 'claude' || p.toolProfile === 'copilot' || p.toolProfile === 'opencode' || p.toolProfile === 'mixed') {
     f.toolProfile = p.toolProfile;
   }
+  return Object.keys(f).length > 0 ? f : undefined;
+}
+
+function validateTokenEconomyFilter(p: Record<string, unknown> | undefined): TokenEconomyDashboardFilter | undefined {
+  const f: TokenEconomyDashboardFilter = p ? validateDateFilter(p) ?? {} : {};
+  if (p && isString(p.model)) f.model = p.model;
+  if (p && isString(p.workType)) f.workType = p.workType;
   return Object.keys(f).length > 0 ? f : undefined;
 }
 
@@ -652,6 +660,11 @@ const rpcHandlers: TypedRpcHandlers = {
     isRecord(params?.filter) ? validateDateFilter(params.filter) : undefined,
   ) : errorResult('Token reporting is temporarily disabled'),
   getTokenCoverage: (a, _p, params) => FF_TOKEN_REPORTING_ENABLED ? a.getTokenCoverage(validateDateFilter(params)) : errorResult('Token reporting is temporarily disabled'),
+  getTokenEconomyDashboard: (a, _p, params) => createTokenEconomyDashboard(
+    a.getTokenEconomyLedger({ fullPromptPersistence: false }),
+    a.getTokenEconomySavingsReport({ allowPromptTextAnalysis: false, fullPromptPersistence: false }),
+    validateTokenEconomyFilter(params),
+  ),
   getDayTimeline: (a, _p, params) => a.getDayTimeline(
     isOptionalString(params?.date) ? params.date : undefined,
     isOptionalString(params?.mode) ? params.mode : undefined,

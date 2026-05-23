@@ -22,6 +22,7 @@ import { renderDataExplorer } from './page-data-explorer';
 import { renderRulePlayground } from './page-rule-playground';
 import { renderImageGallery } from './page-image-gallery';
 import { renderPrivacy } from './page-privacy';
+import { renderTokenEconomy } from './page-token-economy';
 import { FF_TOKEN_REPORTING_ENABLED } from '../core/constants';
 
 function normalizePageForFeatureFlags(page: string): string {
@@ -639,6 +640,7 @@ function renderPage(page: string): void {
     case 'dashboard': withErrorBoundary('Dashboard', content, () => renderDashboard(content, currentFilter)); break;
     case 'patterns': withErrorBoundary('Patterns', content, () => renderPatterns(content, currentFilter)); break;
     case 'output': withErrorBoundary('Output', content, () => renderOutput(content, currentFilter)); break;
+    case 'token-economy': withErrorBoundary('Token Economy', content, () => renderTokenEconomy(content, currentFilter)); break;
     case 'burndown':
       withErrorBoundary('Burndown', content, () => renderBurndown(content, currentFilter)); break;
     case 'timeline': withErrorBoundary('Timeline', content, () => renderTimeline(content, currentFilter)); break;

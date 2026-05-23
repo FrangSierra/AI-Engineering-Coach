@@ -108,6 +108,7 @@ These can be correlated estimates unless direct before/after proof exists.
 ## Current Implementation
 
 The core data-model and savings-estimator phases are implemented in `src/core/token-economy.ts`.
+The dashboard projection is implemented in `src/core/token-economy-dashboard.ts`, exposed through local/VS Code webview RPC as `getTokenEconomyDashboard`, and rendered by the Token Economy Measure tab.
 
 The ledger:
 - creates one entry per request,
@@ -128,4 +129,11 @@ The savings report:
 - includes formula, basis, evidence, and confidence labels on every estimate,
 - adds aggregate savings metrics to redacted privacy exports without prompt/response text or raw local identifiers.
 
-UI charts, dashboards, local pricing controls, and Phase 2 upload previews are not implemented yet.
+The Token Economy dashboard:
+- shows total, input, output, context, cost, waste, savings, calls-saved, and savings-token score cards,
+- shows usage trend, measured/tokenized/estimated/unknown confidence breakdown, cost-by-model graphics, top token sinks, savings opportunities, and savings history,
+- supports global workspace/harness filters plus page-level model and work-type filters,
+- provides drilldowns with formula, basis, evidence, previous comparable period when available, confidence labels, and privacy limits,
+- exposes local what-if pricing controls for the visible pricing assumptions without network lookup or persistence.
+
+Phase 2 upload previews are not implemented yet.

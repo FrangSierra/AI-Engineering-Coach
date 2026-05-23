@@ -255,6 +255,14 @@
 - Docs-memory decision: updated `docs/ARCHITECTURE.md`, `docs/PRIVACY_MODEL.md`, and `docs/TOKEN_ECONOMY.md` because the durable Token Economy estimator API and redacted export behavior changed. No `docs/PRODUCT.md` update was needed because product scope was already current.
 - Tracker decision: set `M8-11` to done and unblocked `M8-12` as next ready task.
 - Next task: `M8-12` expose Token Economy dashboard.
+- Current task: `M8-12` expose Token Economy dashboard.
+- Completed `M8-12`: added `src/core/token-economy-dashboard.ts` as the dashboard projection, exposed `getTokenEconomyDashboard` through local and webview RPC, and added a Token Economy Measure tab with score cards, usage/cost graphics, top token sinks, savings opportunities, model/work-type filters, drilldowns, savings history, confidence labels, missing-data states, and local what-if pricing controls.
+- Added focused projection coverage in `src/core/token-economy-dashboard.test.ts`, local RPC missing-data coverage in `src/local-app/server.test.ts`, and localhost Playwright coverage for opening the Token Economy tab, seeing graphics, measured labels, filters, drilldowns, savings history, and pricing controls.
+- Verification passed: `rtk proxy npx vitest run src/core/token-economy-dashboard.test.ts src/core/token-economy.test.ts src/local-app/server.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`.
+- Browser-plugin note: searched for the in-app Browser automation tool after frontend changes, but no callable browser tool was exposed in this session; Playwright covered the local UI behavior.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` and `docs/TOKEN_ECONOMY.md` because the durable Token Economy dashboard projection, RPC method, UI surface, and next architectural step changed. No `docs/PRODUCT.md` update was needed because Token Economy MVP scope was already listed. No `docs/PRIVACY_MODEL.md` update was needed because data movement, storage, exports, and network rules did not change.
+- Tracker decision: set `M8-12` to done and unblocked `M8-13` as next ready task.
+- Next task: `M8-13` run MVP trust and value pass.
 
 ## Working Notes
 

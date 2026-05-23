@@ -10,6 +10,7 @@ import type { Analyzer } from '../core/analyzer';
 import type { ParseResult } from '../core/parser';
 import { extractSessionImages } from '../core/parser-vscode-files';
 import { createCorePublicApi, type AnalyzerInput, type CorePublicApi } from '../core/public-api';
+import { createTokenEconomyDashboard, type TokenEconomyDashboardFilter } from '../core/token-economy-dashboard';
 import { runDetectors, runEmitters } from '../core/detector-registry';
 import { FIELD_SCHEMA, FUNCTION_CATALOG, compileFilter, validateExpression } from '../core/dsl/index';
 import { fileUriToPath, isoWeek } from '../core/helpers';
@@ -131,6 +132,7 @@ const LOCAL_APP_HTML = `<!doctype html>
         <li><a href="#" data-page="image-gallery"><span class="nav-icon">&#9633;</span> Coding Moments</a></li>
         <li class="nav-group-header">Measure</li>
         <li><a href="#" data-page="output"><span class="nav-icon">&#9650;</span> Output<span class="nav-badge" id="badge-output"></span></a></li>
+        <li><a href="#" data-page="token-economy"><span class="nav-icon">&#8721;</span> Token Economy</a></li>
         <li><a href="#" data-page="patterns"><span class="nav-icon">&#9632;</span> Patterns</a></li>
         <li class="nav-group-header">Improve</li>
         <li><a href="#" data-page="anti-patterns"><span class="nav-icon">&#9888;</span> Anti-Patterns<span class="nav-badge" id="badge-antipatterns"></span></a></li>
@@ -239,6 +241,15 @@ function validateDateFilter(value: unknown): DateFilter | undefined {
   if (isString(value.harness)) filter.harness = value.harness;
   if (value.toolProfile === 'codex' || value.toolProfile === 'claude' || value.toolProfile === 'copilot' || value.toolProfile === 'opencode' || value.toolProfile === 'mixed') {
     filter.toolProfile = value.toolProfile;
+  }
+  return Object.keys(filter).length > 0 ? filter : undefined;
+}
+
+function validateTokenEconomyFilter(value: unknown): TokenEconomyDashboardFilter | undefined {
+  const filter: TokenEconomyDashboardFilter = validateDateFilter(value) ?? {};
+  if (isRecord(value)) {
+    if (isString(value.model)) filter.model = value.model;
+    if (isString(value.workType)) filter.workType = value.workType;
   }
   return Object.keys(filter).length > 0 ? filter : undefined;
 }
@@ -807,6 +818,11 @@ async function rpcData(
     case 'getFlowState': return analyzer.getFlowState(filter);
     case 'getHourlyDistribution': return analyzer.getHourlyDistribution(filter);
     case 'getConsumption': return analyzer.getConsumption(filter);
+    case 'getTokenEconomyDashboard': {
+      const ledger = analyzer.getTokenEconomyLedger({ fullPromptPersistence: false });
+      const savingsReport = analyzer.getTokenEconomySavingsReport({ allowPromptTextAnalysis: false, fullPromptPersistence: false });
+      return createTokenEconomyDashboard(ledger, savingsReport, validateTokenEconomyFilter(params));
+    }
     case 'getWorkspaceDeps':
       return getWorkspaceDeps(parsed, isRecord(params) && isNumber(params.limit) ? Math.min(params.limit, 20) : 10);
     case 'generateLearningQuiz':

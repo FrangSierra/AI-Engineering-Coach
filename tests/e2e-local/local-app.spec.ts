@@ -18,7 +18,7 @@ function makeRequest(overrides: Partial<SessionRequest> = {}): SessionRequest {
     isCanceled: false,
     agentName: 'Codex',
     agentMode: 'agent',
-    modelId: 'gpt-5',
+    modelId: 'gpt-5.4',
     toolsUsed: [],
     editedFiles: [],
     referencedFiles: [],
@@ -220,6 +220,7 @@ test('localhost app serves reused primary pages from local data', async ({ page 
     'timeline',
     'image-gallery',
     'output',
+    'token-economy',
     'patterns',
     'anti-patterns',
     'skills',
@@ -243,6 +244,21 @@ test('localhost app serves reused primary pages from local data', async ({ page 
   await page.locator('[data-page="output"]').click();
   await expect(page.locator('#content')).toContainText('Output');
   await expect(page.locator('#content')).toContainText('AI-Generated LoC');
+
+  await page.locator('[data-page="token-economy"]').click();
+  await expect(page.locator('#content')).toContainText('Token Economy');
+  await expect(page.locator('[data-token-chart="usage-trend"]')).toBeVisible();
+  await expect(page.locator('[data-token-metric="totalTokens"]')).toContainText('measured');
+  await expect(page.locator('#content')).toContainText('Top Token Sinks');
+  await expect(page.locator('#content')).toContainText('Top Savings Opportunities');
+  await expect(page.locator('#content')).toContainText('Savings History');
+  await expect(page.locator('#tokenPricingPreview')).toContainText('What-if local cost');
+  await page.locator('#tokenInputRate').fill('1.5');
+  await expect(page.locator('#tokenPricingPreview')).toContainText('What-if local cost');
+  await page.locator('#tokenModelFilter').selectOption('gpt-5.4');
+  await expect(page.locator('[data-token-detail="sink"]')).toContainText('request detail');
+  await page.locator('[data-token-opportunity]').first().click();
+  await expect(page.locator('[data-token-detail="opportunity"]')).toContainText('Privacy limit');
 
   await page.locator('[data-page="patterns"]').click();
   await expect(page.locator('#content')).toContainText('Activity Patterns');

@@ -321,9 +321,9 @@
       "name": "Expose Token Economy dashboard",
       "description": "Add a full Token Economy tab with score cards, trend charts, cost and savings graphics, top token sinks, top savings opportunities, tool/model/workspace filters, drilldowns, history, and confidence labels.",
       "dependencies": ["M8-11"],
-      "status": "ready",
+      "status": "done",
       "verification": "Playwright verifies the Token Economy tab, graphics, filters, drilldowns, missing-data states, measured/estimated labels, savings history, and local pricing controls. Unit tests cover any chart/detail projection helpers.",
-      "evidence": ""
+      "evidence": "2026-05-23: Added `src/core/token-economy-dashboard.ts` projection, `getTokenEconomyDashboard` RPC, and a Token Economy Measure tab with score cards, usage/cost graphics, top sinks, savings opportunities, model/work-type filters, drilldowns, history, measured/estimated/unknown labels, missing-data states, and local what-if pricing controls. Verified with `rtk proxy npx vitest run src/core/token-economy-dashboard.test.ts src/core/token-economy.test.ts src/local-app/server.test.ts`, `rtk npm run typecheck`, `rtk npm run build`, `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`, and JSON validation."
     },
     {
       "id": "M8-13",
@@ -331,7 +331,7 @@
       "name": "Run MVP trust and value pass",
       "description": "Audit the localhost MVP for misleading scores, dead-end UI states, unexplained zeroes, stale-cache traps, unsafe privacy wording, and low-value surfaces before Phase 2 work.",
       "dependencies": ["M8-12"],
-      "status": "blocked",
+      "status": "ready",
       "verification": "Audit notes any keep/fix/drop decisions, confirms score surfaces have visible evidence/history, confirms cache reload guidance is clear, confirms tool-profile, harness-hardening, and Token Economy recommendations are fair and useful, runs matched Playwright and unit coverage, and records blockers before Phase 2.",
       "evidence": ""
     },
