@@ -279,6 +279,12 @@
 - Verification passed: `rtk proxy npx vitest run src/core/token-economy.test.ts src/core/token-economy-dashboard.test.ts src/webview/score-drilldown.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`.
 - Docs-memory decision: updated `docs/TOKEN_ECONOMY.md` because savings score precision changed. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope, data movement, storage, exports, and network rules did not change.
 - Feature tracker decision: no `feature_list.json` status changed because this was a user-reported bug fix outside the ready-task queue. Next ready task remains `P2-01`.
+- Current task: user-reported Anti-Patterns score trust issue where new repos show near-100 scores and it is unclear whether rules exist.
+- Completed fix: Anti-Patterns now shows how many rules are loaded, how many triggered, and per-practice-group triggered/total rule coverage. It explicitly explains that a 100 score means no loaded rule crossed its threshold for the current data, not perfect usage.
+- Added no-data warning when rules are loaded but no analyzed requests/sessions match the current filter, so empty repos do not look confidently healthy.
+- Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts src/webview/score-drilldown.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; JSON validation.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because Anti-Patterns score semantics and rule coverage UI are durable behavior. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and data movement did not change.
+- Feature tracker decision: no `feature_list.json` status changed because this was a user-reported UX/trust fix outside the ready-task queue. Next ready task remains `P2-01`.
 
 ## Working Notes
 

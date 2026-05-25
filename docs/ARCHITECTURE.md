@@ -118,6 +118,7 @@ Completed porting groundwork:
 - Local app server exposes `POST /api/reload`, `GET /api/dashboard`, `POST /api/rpc`, and `POST /api/cache/clear` using the core public API and in-memory parsed state.
 - Local `/api/rpc` covers the primary observe/measure pages: dashboard, timeline, output, patterns, and data explorer.
 - Local `/api/rpc` also covers offline improvement flows for anti-pattern rules, rule editor previews, rule playground schema/expression evaluation, and context health/context management. Local natural-language rule compilation uses the heuristic compiler unless an explicit provider is injected; occurrence explanations that require an IDE/cloud LLM return a disabled offline response in the local MVP.
+- Anti-Patterns loads built-in DSL rules by default and can also load personal/project rule layers. The page shows rule coverage counts and explains that a 100 score means no loaded rule crossed its threshold for the current data, not that usage is perfect.
 - Local skill finder lite reuses workflow clustering, applies deterministic offline triage for repeated prompts, generates template-based `SKILL.md` drafts locally, and exports drafts through browser download. Community catalog discovery stays disabled in the offline localhost MVP.
 - Local app parser cache and sidebar stats now live under `~/.ai-engineer-coach/`.
 - Webview RPC/state access now flows through `src/webview/app-client.ts`, with page modules using runtime-neutral helpers from `src/webview/shared.ts`.

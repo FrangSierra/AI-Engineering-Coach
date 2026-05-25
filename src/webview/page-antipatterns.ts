@@ -104,6 +104,13 @@ interface RuleEditorData {
   pending?: Array<{ filePath: string; layer: 'personal' | 'project'; kind: 'rule' | 'metric' }>;
 }
 
+interface RuleCoverageSummary {
+  totalRules: number;
+  triggeredRules: number;
+  maxAnalyzedItems: number;
+  byGroup: Record<PracticeGroup, { total: number; triggered: number }>;
+}
+
 const GROUP_COLORS: Record<PracticeGroup, string> = {
   'prompt-quality': COLORS.blue,
   'session-hygiene': COLORS.cyan,
@@ -215,6 +222,42 @@ function thresholdRow(key: string, value: number, ruleId: string): ComponentChil
   </div>`;
 }
 
+function summarizeRuleCoverage(rules: RuleDetail[], previews: RulePreview[]): RuleCoverageSummary {
+  const byGroup = Object.fromEntries(
+    Object.keys(PRACTICE_GROUPS).map(group => [group, { total: 0, triggered: 0 }]),
+  ) as RuleCoverageSummary['byGroup'];
+  const previewByRule = new Map(previews.map(preview => [preview.ruleId, preview]));
+  let triggeredRules = 0;
+  let maxAnalyzedItems = 0;
+
+  for (const rule of rules) {
+    byGroup[rule.group].total++;
+    const preview = previewByRule.get(rule.id);
+    if (preview?.triggered) {
+      byGroup[rule.group].triggered++;
+      triggeredRules++;
+    }
+    maxAnalyzedItems = Math.max(maxAnalyzedItems, preview?.total ?? 0);
+  }
+
+  return {
+    totalRules: rules.length,
+    triggeredRules,
+    maxAnalyzedItems,
+    byGroup,
+  };
+}
+
+function renderScoreScopeNotice(summary: RuleCoverageSummary): ComponentChildren {
+  if (summary.totalRules === 0) {
+    return html`<div class="ap-score-scope warning">No anti-pattern rules are loaded, so score cards cannot validate this repo yet.</div>`;
+  }
+  if (summary.maxAnalyzedItems === 0) {
+    return html`<div class="ap-score-scope warning">${summary.totalRules} rules are loaded, but no analyzed requests/sessions matched the current filter. Score cards are not meaningful until data is loaded for this repo.</div>`;
+  }
+  return html`<div class="ap-score-scope">${summary.totalRules} rules loaded; ${summary.triggeredRules} triggered. A 100 score means no loaded rule crossed its threshold for the current data, not perfect usage.</div>`;
+}
+
 /* ── Main render ── */
 
 export async function renderAntiPatterns(container: HTMLElement, currentFilter: DateFilter): Promise<void> {
@@ -232,6 +275,7 @@ export async function renderAntiPatterns(container: HTMLElement, currentFilter: 
   const pending = ruleData.pending || [];
   const previewMap = new Map(previews.map(p => [p.ruleId, p]));
   const dateHistograms = ruleData.dateHistograms || {};
+  const ruleCoverage = summarizeRuleCoverage(rules, previews);
 
   const grouped = new Map<PracticeGroup, ApPattern[]>();
   for (const p of patterns) {
@@ -245,6 +289,7 @@ export async function renderAntiPatterns(container: HTMLElement, currentFilter: 
     <div class="ap-page-header">
       <h1>Anti-Patterns</h1>
       <p class="ap-page-intro">Review health scores across practice groups, drill into individual findings, and manage the rules that detect them. Switch to the <strong>Rules</strong> tab to browse, create, or edit detection rules using the built-in DSL.</p>
+      ${renderScoreScopeNotice(ruleCoverage)}
     </div>
 
     <div class="ap-tab-bar">
@@ -260,6 +305,7 @@ export async function renderAntiPatterns(container: HTMLElement, currentFilter: 
           const name = PRACTICE_GROUPS[g.group];
           const series = apData.weeklyScores?.series.find(s => s.group === g.group);
           const spark = series ? sparklineSvg(series.scores, GROUP_COLORS[g.group]) : null;
+          const coverage = ruleCoverage.byGroup[g.group];
           return html`
             <div class="ap-score-card" data-group="${g.group}">
               <div class="ap-score-card-top">
@@ -278,6 +324,7 @@ export async function renderAntiPatterns(container: HTMLElement, currentFilter: 
                 : g.topIssue
                   ? html`<div class="ap-score-tip">${g.topIssue}</div>`
                   : html`<div class="ap-score-tip muted">No issues detected</div>`}
+              <div class="ap-score-rule-coverage">${coverage.triggered}/${coverage.total} rules triggered</div>
               <div style="display:flex;justify-content:flex-end;margin-top:10px;">
                 <button type="button" class="ap-score-detail-btn" data-score-detail=${g.group} style="padding:6px 10px;border-radius:999px;border:1px solid rgba(88,166,255,0.24);background:rgba(88,166,255,0.08);color:${COLORS.blue};font-size:11px;font-weight:600;cursor:pointer;">
                   Why this score?

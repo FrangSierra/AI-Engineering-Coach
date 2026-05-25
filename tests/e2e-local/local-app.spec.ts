@@ -276,7 +276,10 @@ test('localhost app serves reused primary pages from local data', async ({ page 
 
   await page.locator('[data-page="anti-patterns"]').click();
   await expect(page.locator('#content')).toContainText('Anti-Patterns');
+  await expect(page.locator('.ap-score-scope')).toContainText('rules loaded');
+  await expect(page.locator('.ap-score-scope')).toContainText('not perfect usage');
   await expect(page.locator('.ap-score-card[data-group="context-management"]')).toContainText('Context Management');
+  await expect(page.locator('.ap-score-card[data-group="context-management"]')).toContainText('rules triggered');
   await page.locator('.ap-score-detail-btn[data-score-detail="tool-mastery"]').click();
   await expect(page.locator('[data-score-drilldown="anti-patterns-tool-mastery"]')).toContainText('Current score');
   await expect(page.locator('[data-score-drilldown="anti-patterns-tool-mastery"]')).toContainText('Score drivers');

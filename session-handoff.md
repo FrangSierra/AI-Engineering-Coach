@@ -8,6 +8,8 @@ After `M8-13`, a user-reported calculation check fixed two narrow issues:
 - selected tool profiles now carry into previous comparable score windows, so hardening/context deltas compare the same selected profile;
 - Token Economy savings score keeps one decimal place, so real sub-1% savings no longer rounds to `0%`.
 
+Another user-reported trust fix updated Anti-Patterns so the page shows loaded/triggered rule coverage and explains that `100` means no loaded rule crossed threshold for the current data, not perfect usage. Empty filters/repos now show a no-data warning instead of looking confidently healthy.
+
 ## Current Task
 
 `M8-13` is complete.
@@ -61,6 +63,18 @@ rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-
 
 Result: all listed checks passed.
 
+Run after the Anti-Patterns score-explanation fix:
+
+```bash
+rtk proxy npx vitest run src/local-app/server.test.ts src/webview/score-drilldown.test.ts
+rtk npm run typecheck
+rtk npm run build
+rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
+```
+
+Result: all listed checks passed.
+
 ## Docs Memory Decision
 
 Added `docs/MVP_TRUST_VALUE_PASS.md` because the audit outcome and Phase 2 gate decisions are durable contributor context.
@@ -70,6 +84,8 @@ Updated `docs/ARCHITECTURE.md` because localhost error-recovery behavior and the
 No `docs/PRODUCT.md` update was needed because product scope did not change. No `docs/PRIVACY_MODEL.md` update was needed because data movement, storage, exports, and network rules did not change.
 
 After the user-reported calculation fixes, updated `docs/TOKEN_ECONOMY.md` because savings score precision changed. No privacy/product doc update was needed.
+
+After the Anti-Patterns score-explanation fix, updated `docs/ARCHITECTURE.md` because score semantics and rule coverage UI changed durably. No privacy/product doc update was needed.
 
 `P2-01` is now ready.
 
