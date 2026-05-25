@@ -285,6 +285,14 @@
 - Verification passed: `rtk proxy npx vitest run src/local-app/server.test.ts src/webview/score-drilldown.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; `rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts`; JSON validation.
 - Docs-memory decision: updated `docs/ARCHITECTURE.md` because Anti-Patterns score semantics and rule coverage UI are durable behavior. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope and data movement did not change.
 - Feature tracker decision: no `feature_list.json` status changed because this was a user-reported UX/trust fix outside the ready-task queue. Next ready task remains `P2-01`.
+- Current task: user-reported Anti-Patterns Rules tab showing `0` rules despite built-in rules being claimed.
+- Root cause: the local app bundle runs from `dist/local-app/server.js`, while `npm run build` copies built-in rules and metrics to `dist/rules` and `dist/metrics`; the loader only checked paths beside the bundle or a source fallback, so the bundled local app missed the shipped rule set.
+- Completed fix: built-in rule and metric loading now searches source/extension layouts and the localhost sibling `dist` layout. The built local app now reports 45 built-in rules through `getRuleEditor`.
+- Added focused regression coverage in `src/core/rule-loader.test.ts` for local-app sibling `rules` and `metrics` directories.
+- Verification passed: `rtk proxy npx vitest run src/core/rule-loader.test.ts`; `rtk npm run typecheck`; `rtk npm run build`; dist local-app RPC smoke on port 4021 returned `rules: 45` and built-in layer `ruleCount: 45`; `rtk proxy npx vitest run src/core/rule-loader.test.ts src/local-app/server.test.ts`.
+- Verification note: the dist smoke also logged a pre-existing cache write worker path warning after reload (`dist/local-app/cache-write-worker.js` missing); it did not block the rule-loading fix and was not changed in this one-task bug fix.
+- Docs-memory decision: updated `docs/ARCHITECTURE.md` because built-in rule/metric asset layout and loader lookup behavior are durable architecture. No `docs/PRODUCT.md` or `docs/PRIVACY_MODEL.md` update was needed because scope, data movement, storage, exports, and network rules did not change.
+- Feature tracker decision: no feature status changed because this was a user-reported bug fix outside the ready-task queue. Updated `feature_list.json` metadata with the bug-fix evidence. Next ready task remains `P2-01`.
 
 ## Working Notes
 

@@ -10,14 +10,16 @@ After `M8-13`, a user-reported calculation check fixed two narrow issues:
 
 Another user-reported trust fix updated Anti-Patterns so the page shows loaded/triggered rule coverage and explains that `100` means no loaded rule crossed threshold for the current data, not perfect usage. Empty filters/repos now show a no-data warning instead of looking confidently healthy.
 
+A follow-up user report showed the Anti-Patterns Rules tab still listed `0` rules in the built localhost app. Root cause: the bundle runs from `dist/local-app/server.js`, but build copies built-in rules/metrics to sibling `dist/rules` and `dist/metrics`. The loader now resolves both source/extension layouts and the localhost sibling `dist` layout. A dist local-app RPC smoke returned 45 built-in rules.
+
 ## Current Task
 
-`M8-13` is complete.
+User-reported Anti-Patterns built-in rule loading bug is complete.
 
 Implemented:
-- Added `docs/MVP_TRUST_VALUE_PASS.md` with keep/fix/defer decisions for score surfaces, Context Health, harness hardening, Token Economy, Privacy/cache, unsupported localhost states, and Phase 2 gating.
-- Fixed localhost error fallback guidance so browser users see refresh/cache-clear recovery instructions instead of a VS Code command-palette reload.
-- Added unit and Playwright regression coverage for browser-safe error fallback copy.
+- Fixed built-in rule and metric lookup in `src/core/rule-loader.ts` so the local app bundle can load `../rules` and `../metrics`.
+- Added regression tests in `src/core/rule-loader.test.ts` for the local-app sibling `dist` layout.
+- Updated `docs/ARCHITECTURE.md`, `feature_list.json` metadata, and `progress.md`.
 
 ## Next Exact Step
 
@@ -40,40 +42,21 @@ Unrelated dirty files before and after this run:
 
 ## Verification State
 
-Run for `M8-13`:
+Run after the Anti-Patterns built-in rule loading fix:
 
 ```bash
-rtk proxy npx vitest run src/webview/webview-smoke.test.ts src/webview/app-client.test.ts
+rtk proxy npx vitest run src/core/rule-loader.test.ts
 rtk npm run typecheck
 rtk npm run build
-rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
-rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
+rtk node -e "<dist local-app RPC smoke on port 4021>"
+rtk proxy npx vitest run src/core/rule-loader.test.ts src/local-app/server.test.ts
 ```
 
 Result: all listed checks passed.
 
-Run after the user-reported calculation fixes:
+Dist smoke result: `getRuleEditor` returned `rules: 45`, built-in layer `ruleCount: 45`, `exists: true`.
 
-```bash
-rtk proxy npx vitest run src/core/token-economy.test.ts src/core/token-economy-dashboard.test.ts src/webview/score-drilldown.test.ts
-rtk npm run typecheck
-rtk npm run build
-rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
-```
-
-Result: all listed checks passed.
-
-Run after the Anti-Patterns score-explanation fix:
-
-```bash
-rtk proxy npx vitest run src/local-app/server.test.ts src/webview/score-drilldown.test.ts
-rtk npm run typecheck
-rtk npm run build
-rtk proxy npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
-rtk node -e "JSON.parse(require('fs').readFileSync('feature_list.json','utf8')); console.log('feature_list.json ok')"
-```
-
-Result: all listed checks passed.
+Verification note: the dist smoke also logged a pre-existing cache write worker path warning after reload (`dist/local-app/cache-write-worker.js` missing). It did not block this rule-loading fix and was not changed in this one-task bug fix.
 
 ## Docs Memory Decision
 
@@ -86,6 +69,8 @@ No `docs/PRODUCT.md` update was needed because product scope did not change. No 
 After the user-reported calculation fixes, updated `docs/TOKEN_ECONOMY.md` because savings score precision changed. No privacy/product doc update was needed.
 
 After the Anti-Patterns score-explanation fix, updated `docs/ARCHITECTURE.md` because score semantics and rule coverage UI changed durably. No privacy/product doc update was needed.
+
+After the Anti-Patterns built-in rule loading fix, updated `docs/ARCHITECTURE.md` because built-in rule/metric asset layout and loader lookup behavior are durable architecture. No privacy/product doc update was needed.
 
 `P2-01` is now ready.
 

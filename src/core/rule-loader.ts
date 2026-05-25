@@ -53,6 +53,34 @@ export function getProjectRulesDir(workspaceRoot: string): string {
 
 let builtinRegistered = false;
 
+function getBuiltinAssetDirCandidates(assetDirName: 'rules' | 'metrics', baseDir = __dirname): string[] {
+  return [
+    path.join(baseDir, assetDirName),
+    path.join(baseDir, '..', assetDirName),
+    path.join(baseDir, '..', 'src', 'core', assetDirName),
+    path.join(baseDir, '..', '..', 'src', 'core', assetDirName),
+  ];
+}
+
+interface BuiltinAssetDir {
+  dir: string;
+  files: string[];
+}
+
+function findBuiltinAssetDir(assetDirName: 'rules' | 'metrics', fileFilter: (file: string) => boolean, baseDir = __dirname): BuiltinAssetDir | undefined {
+  for (const dir of getBuiltinAssetDirCandidates(assetDirName, baseDir)) {
+    try {
+      const files = fs.readdirSync(dir).filter(fileFilter);
+      if (files.length > 0) {
+        return { dir, files };
+      }
+    } catch {
+      // Try the next known bundle/source layout.
+    }
+  }
+  return undefined;
+}
+
 /**
  * Load all .md files from the built-in rules/ directory and register them.
  * Safe to call multiple times (only loads once).
@@ -61,29 +89,15 @@ export function registerAllBuiltinRules(): void {
   if (builtinRegistered) return;
   builtinRegistered = true;
 
-  const rulesDir = path.join(__dirname, 'rules');
-  let files: string[];
-  try {
-    files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.md'));
-  } catch {
-    const srcRulesDir = path.join(__dirname, '..', 'src', 'core', 'rules');
-    try {
-      files = fs.readdirSync(srcRulesDir).filter(f => f.endsWith('.md'));
-      for (const file of files) {
-        const id = file.replace(/\.md$/, '');
-        const source = fs.readFileSync(path.join(srcRulesDir, file), 'utf-8');
-        registerBuiltinRuleSource(id, source);
-      }
-      return;
-    } catch {
-      warnCore('RuleLoader', 'Could not find rules directory');
-      return;
-    }
+  const rulesAssetDir = findBuiltinAssetDir('rules', f => f.endsWith('.md'));
+  if (!rulesAssetDir) {
+    warnCore('RuleLoader', 'Could not find rules directory');
+    return;
   }
 
-  for (const file of files) {
+  for (const file of rulesAssetDir.files) {
     const id = file.replace(/\.md$/, '');
-    const source = fs.readFileSync(path.join(rulesDir, file), 'utf-8');
+    const source = fs.readFileSync(path.join(rulesAssetDir.dir, file), 'utf-8');
     registerBuiltinRuleSource(id, source);
   }
 }
@@ -177,7 +191,7 @@ export interface RuleLayerInfo {
  * Get info about all rule layers, useful for the UI help panel.
  */
 export function getRuleLayerInfo(workspaceRoot?: string): RuleLayerInfo[] {
-  const builtinDir = path.join(__dirname, 'rules');
+  const builtinDir = findBuiltinAssetDir('rules', f => f.endsWith('.md'))?.dir ?? path.join(__dirname, 'rules');
   const personalDir = getPersonalRulesDir();
   const projectDir = workspaceRoot ? getProjectRulesDir(workspaceRoot) : '';
 
@@ -217,17 +231,8 @@ export function registerAllBuiltinMetrics(): number {
   if (builtinMetricsRegistered) return 0;
   builtinMetricsRegistered = true;
 
-  // Try dist/metrics/ first, then src/core/metrics/
-  const dirs = [
-    path.join(__dirname, 'metrics'),
-    path.join(__dirname, '..', 'src', 'core', 'metrics'),
-  ];
-
-  for (const dir of dirs) {
-    const count = loadMetricsFromDir(dir, 'built-in');
-    if (count > 0) return count;
-  }
-  return 0;
+  const metricsAssetDir = findBuiltinAssetDir('metrics', f => f.endsWith('.metric.md'));
+  return metricsAssetDir ? loadMetricsFromDir(metricsAssetDir.dir, 'built-in') : 0;
 }
 
 /**
@@ -300,29 +305,19 @@ export async function registerAllBuiltinRulesAsync(): Promise<void> {
   if (builtinRegistered) return;
   builtinRegistered = true;
 
-  const rulesDir = path.join(__dirname, 'rules');
-  let files: string[];
-  let baseDir = rulesDir;
-  try {
-    files = (await fsp.readdir(rulesDir)).filter(f => f.endsWith('.md'));
-  } catch {
-    const srcRulesDir = path.join(__dirname, '..', 'src', 'core', 'rules');
-    try {
-      files = (await fsp.readdir(srcRulesDir)).filter(f => f.endsWith('.md'));
-      baseDir = srcRulesDir;
-    } catch {
-      warnCore('RuleLoader', 'Could not find rules directory');
-      return;
-    }
+  const rulesAssetDir = findBuiltinAssetDir('rules', f => f.endsWith('.md'));
+  if (!rulesAssetDir) {
+    warnCore('RuleLoader', 'Could not find rules directory');
+    return;
   }
 
-  await Promise.all(files.map(async file => {
+  await Promise.all(rulesAssetDir.files.map(async file => {
     const id = file.replace(/\.md$/, '');
     try {
-      const source = await fsp.readFile(path.join(baseDir, file), 'utf-8');
+      const source = await fsp.readFile(path.join(rulesAssetDir.dir, file), 'utf-8');
       registerBuiltinRuleSource(id, source);
     } catch {
-      warnCore('RuleLoader', `Failed to read ${path.join(baseDir, file)}`);
+      warnCore('RuleLoader', `Failed to read ${path.join(rulesAssetDir.dir, file)}`);
     }
   }));
 }
@@ -390,16 +385,8 @@ export async function registerAllBuiltinMetricsAsync(): Promise<number> {
   if (builtinMetricsRegistered) return 0;
   builtinMetricsRegistered = true;
 
-  const dirs = [
-    path.join(__dirname, 'metrics'),
-    path.join(__dirname, '..', 'src', 'core', 'metrics'),
-  ];
-
-  for (const dir of dirs) {
-    const count = await loadMetricsFromDirAsync(dir, 'built-in');
-    if (count > 0) return count;
-  }
-  return 0;
+  const metricsAssetDir = findBuiltinAssetDir('metrics', f => f.endsWith('.metric.md'));
+  return metricsAssetDir ? loadMetricsFromDirAsync(metricsAssetDir.dir, 'built-in') : 0;
 }
 
 export async function loadPersonalMetricsAsync(trustGate?: TrustGate): Promise<number> {

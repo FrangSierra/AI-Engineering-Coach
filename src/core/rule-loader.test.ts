@@ -71,10 +71,12 @@ const CORE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const HOME_DIR = '/mock-home';
 const WORKSPACE_ROOT = '/workspace';
 const BUILTIN_RULES_DIR = path.join(CORE_DIR, 'rules');
+const LOCAL_APP_RULES_DIR = path.join(CORE_DIR, '..', 'rules');
 const FALLBACK_RULES_DIR = path.join(CORE_DIR, '..', 'src', 'core', 'rules');
 const PERSONAL_RULES_DIR = path.join(HOME_DIR, '.ai-engineer-coach', 'rules');
 const PROJECT_RULES_DIR = path.join(WORKSPACE_ROOT, '.ai-engineer-coach', 'rules');
 const BUILTIN_METRICS_DIR = path.join(CORE_DIR, 'metrics');
+const LOCAL_APP_METRICS_DIR = path.join(CORE_DIR, '..', 'metrics');
 const FALLBACK_METRICS_DIR = path.join(CORE_DIR, '..', 'src', 'core', 'metrics');
 const PERSONAL_METRICS_DIR = path.join(HOME_DIR, '.ai-engineer-coach', 'metrics');
 const PROJECT_METRICS_DIR = path.join(WORKSPACE_ROOT, '.ai-engineer-coach', 'metrics');
@@ -227,6 +229,7 @@ describe('rule-loader', () => {
   it('registerAllBuiltinRules falls back to the source rules directory when needed', async () => {
     mockDirectories({
       [BUILTIN_RULES_DIR]: new Error('dist missing'),
+      [LOCAL_APP_RULES_DIR]: new Error('local app dist missing'),
       [FALLBACK_RULES_DIR]: ['fallback.md'],
     });
     mockFiles({
@@ -237,13 +240,32 @@ describe('rule-loader', () => {
     loader.registerAllBuiltinRules();
 
     expect(mockFs.readdirSync).toHaveBeenCalledWith(BUILTIN_RULES_DIR);
+    expect(mockFs.readdirSync).toHaveBeenCalledWith(LOCAL_APP_RULES_DIR);
     expect(mockFs.readdirSync).toHaveBeenCalledWith(FALLBACK_RULES_DIR);
     expect(mockRuleEngine.registerBuiltinRuleSource).toHaveBeenCalledWith('fallback', VALID_RULE_MARKDOWN);
+  });
+
+  it('registerAllBuiltinRules loads from the local-app sibling dist rules directory', async () => {
+    mockDirectories({
+      [BUILTIN_RULES_DIR]: new Error('bundle-local missing'),
+      [LOCAL_APP_RULES_DIR]: ['bundle-rule.md'],
+    });
+    mockFiles({
+      [path.join(LOCAL_APP_RULES_DIR, 'bundle-rule.md')]: VALID_RULE_MARKDOWN,
+    });
+    const loader = await loadRuleLoader();
+
+    loader.registerAllBuiltinRules();
+
+    expect(mockFs.readdirSync).toHaveBeenCalledWith(BUILTIN_RULES_DIR);
+    expect(mockFs.readdirSync).toHaveBeenCalledWith(LOCAL_APP_RULES_DIR);
+    expect(mockRuleEngine.registerBuiltinRuleSource).toHaveBeenCalledWith('bundle-rule', VALID_RULE_MARKDOWN);
   });
 
   it('registerAllBuiltinRules warns when no built-in rules directory can be found', async () => {
     mockDirectories({
       [BUILTIN_RULES_DIR]: new Error('dist missing'),
+      [LOCAL_APP_RULES_DIR]: new Error('local app dist missing'),
       [FALLBACK_RULES_DIR]: new Error('src missing'),
     });
     const loader = await loadRuleLoader();
@@ -637,6 +659,7 @@ describe('rule-loader', () => {
   it('registerAllBuiltinMetrics falls back to the source metrics directory', async () => {
     mockDirectories({
       [BUILTIN_METRICS_DIR]: new Error('missing dist metrics'),
+      [LOCAL_APP_METRICS_DIR]: new Error('missing local app dist metrics'),
       [FALLBACK_METRICS_DIR]: ['metric-1.metric.md'],
     });
     mockFiles({
@@ -646,7 +669,24 @@ describe('rule-loader', () => {
 
     expect(loader.registerAllBuiltinMetrics()).toBe(1);
     expect(mockFs.readdirSync).toHaveBeenCalledWith(BUILTIN_METRICS_DIR);
+    expect(mockFs.readdirSync).toHaveBeenCalledWith(LOCAL_APP_METRICS_DIR);
     expect(mockFs.readdirSync).toHaveBeenCalledWith(FALLBACK_METRICS_DIR);
+  });
+
+  it('registerAllBuiltinMetrics loads from the local-app sibling dist metrics directory', async () => {
+    mockDirectories({
+      [BUILTIN_METRICS_DIR]: new Error('missing bundle-local metrics'),
+      [LOCAL_APP_METRICS_DIR]: ['metric-1.metric.md'],
+    });
+    mockFiles({
+      [path.join(LOCAL_APP_METRICS_DIR, 'metric-1.metric.md')]: 'metric-1 markdown',
+    });
+    const loader = await loadRuleLoader();
+
+    expect(loader.registerAllBuiltinMetrics()).toBe(1);
+    expect(mockMetricEngine.registerMetric).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'built-in', sourceFilePath: path.join(LOCAL_APP_METRICS_DIR, 'metric-1.metric.md') }),
+    );
   });
 
   it('loadPersonalMetrics rejects blocked metric files and reports their hash', async () => {

@@ -1,8 +1,9 @@
 {
   "meta": {
     "project": "AI Engineering Coach Localhost Port",
-    "updated": "2026-05-23",
-    "policy": "Work exactly one ready task at a time. Add unit tests for non-UI code. Add Playwright coverage for changed UI behavior. Never weaken tests to move forward."
+    "updated": "2026-05-25",
+    "policy": "Work exactly one ready task at a time. Add unit tests for non-UI code. Add Playwright coverage for changed UI behavior. Never weaken tests to move forward.",
+    "latest_user_fix": "2026-05-25: Fixed built-in rule/metric asset lookup for the localhost bundle so Anti-Patterns Rules shows the 45 shipped rules instead of 0. Verified with focused rule-loader/local-app tests, typecheck, build, and a dist local-app RPC smoke returning 45 rules. No feature status changed; next ready task remains P2-01."
   },
   "features": [
     {
