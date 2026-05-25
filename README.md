@@ -1,146 +1,208 @@
 <h1 align="center">AI Engineer Coach</h1>
 
 <p align="center">
-<strong>better agentic engineering.</strong><br>
-Analyze your AI coding assistant usage — any harness, one dashboard.
+<strong>Private AI coding practice analytics.</strong><br>
+Offline-first localhost dashboard for Codex, Claude, OpenCode, VS Code, Xcode Copilot, and GitHub Copilot CLI logs.
 </p>
 
 <p align="center">
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-<img alt="VS Code 1.115+" src="https://img.shields.io/badge/VS%20Code-1.115%2B-007ACC">
-</p>
-
-<br>
-
-<p align="center">
-  
-https://github.com/user-attachments/assets/9f0239bf-20e0-459f-b137-17cce0edd1b2
-
+<img alt="Localhost MVP" src="https://img.shields.io/badge/MVP-localhost-2ea043">
+<img alt="Offline first" src="https://img.shields.io/badge/privacy-offline--first-6f42c1">
 </p>
 
 ---
 
-## What it does
+## What It Is
 
-AI Engineer Coach reads your local AI session logs and turns them into actionable insights — no data leaves your machine.
+AI Engineer Coach is now an offline-first localhost Node app for private AI coding practice analytics. It reads supported local log/profile sources, parses them on your machine, and serves the reused webview UI in a browser through local fetch/RPC endpoints.
 
-- **Track progress** -- practice scores, weekly trends, daily activity charts
-- **Detect anti-patterns** -- 45 rules across prompt quality, session hygiene, code review, tool mastery, and context management
-- **Measure output** -- AI-generated code volume by language, workspace, model, and harness
-- **Discover skills** -- find repeated prompts and turn them into reusable skills
-- **Score context health** — agentic readiness checks, instruction-file audits, workspace context maps
+The MVP does not depend on OpenCode, VS Code, Copilot, or any other single tool at runtime. OpenCode is one supported local source. VS Code remains an adapter/source, not the core runtime for the localhost app.
 
-<details>
-<summary><strong>Screenshots</strong></summary>
-<br>
-<p align="center"><img src="assets/screen-timeline.png" alt="Timeline" width="820"></p>
-<p align="center"><img src="assets/screen-output.png" alt="Code Output" width="820"></p>
-<p align="center"><img src="assets/screen-consumption.png" alt="Premium Request Consumption" width="820"></p>
-<p align="center"><img src="assets/screen-patterns-projects.png" alt="Activity Patterns - Projects" width="820"></p>
-<p align="center"><img src="assets/screen-patterns-workhours.png" alt="Activity Patterns - Work Hours" width="820"></p>
-<p align="center"><img src="assets/screen-antipatterns.png" alt="Anti-Patterns" width="820"></p>
-<p align="center"><img src="assets/screen-skill-finder.png" alt="Skill Finder" width="820"></p>
-<p align="center"><img src="assets/screen-context-quality.png" alt="Context Quality" width="820"></p>
-<p align="center"><img src="assets/screen-context-management.png" alt="Context Management" width="820"></p>
-<p align="center"><img src="assets/screen-learning.png" alt="Learning Center" width="820"></p>
-<p align="center"><img src="assets/screen-achievements.png" alt="Achievements" width="820"></p>
-<p align="center"><img src="assets/screen-sdlc.png" alt="Agentic SDLC" width="820"></p>
-<p align="center"><img src="assets/screen-share.png" alt="Share Your Stats" width="820"></p>
-</details>
+Core guarantees:
 
----
+- No network calls in MVP localhost paths.
+- No VS Code dependency in local app code paths.
+- Local app data stays local under `~/.ai-engineer-coach/` where applicable.
+- Localhost UI reuses the existing webview pages through browser `fetch` and local `/api/rpc`.
+
+## Supported Local Sources
+
+The local parser can read configured local data from:
+
+| Source | Role |
+| --- | --- |
+| Codex | Local session logs and workspace context. |
+| Claude Code | Local project/session logs and Claude-specific context files. |
+| OpenCode | Local OpenCode storage; supported source only, not a runtime dependency. |
+| VS Code / VS Code Insiders | Workspace storage and extension-host chat logs where available. |
+| Xcode Copilot | Local SQLite conversation logs. |
+| GitHub Copilot CLI | Local session state/history and reported model usage. |
 
 ## Quick Start
 
+Install dependencies, build the app, then run the localhost server:
+
 ```bash
-git clone https://github.com/microsoft/ai-engineering-coach.git
-cd ai-engineering-coach
 npm install
+npm run build
+node dist/local-app/server.js --port 3998
+```
+
+Open [http://localhost:3998](http://localhost:3998).
+
+Health check:
+
+```bash
+curl http://localhost:3998/api/health
+```
+
+Useful focused checks:
+
+```bash
+npm run typecheck
+npm run test
+npm run build
+npx playwright test --config=playwright.local-app.config.ts tests/e2e-local/local-app.spec.ts
+```
+
+Packaging the VS Code extension adapter still exists for compatibility:
+
+```bash
 npm run package
 ```
 
-Then install the `.vsix`:
-
-**macOS / Linux**
-
-```bash
-code --install-extension ai-engineer-coach-*.vsix
-```
-
-**Windows / PowerShell**
-
-```powershell
-code --install-extension (Get-ChildItem . -Filter 'ai-engineer-coach-*.vsix' | Select-Object -First 1).FullName
-```
-
-1. Open the command palette (`Cmd+Shift+P` / `Ctrl+Shift+P`)
-2. Run **AI Engineer Coach: Open Dashboard**
-3. Navigate pages from the sidebar, filter by workspace or harness
-
----
+That is not required to run the localhost MVP.
 
 ## Pages
 
 ### Observe
 
-| Page | Description |
-|------|-------------|
-| **Dashboard** | Practice scores with week-over-week trends, daily activity chart, top workspace stats |
-| **Timeline** | Gantt-style session timeline with per-day drill-down and overlap detection |
-| **Coding Moments** | Screenshot gallery from AI coding sessions with story reels and workspace filtering |
+| Page | Status | Description |
+| --- | --- | --- |
+| Dashboard | Supported | Practice score cards, trends, activity charts, workspace/harness breakdowns, score evidence, and context-management signals. |
+| Timeline | Supported | Session timeline, day drilldowns, overlap detection, and session detail. |
+| Coding Moments | Supported | Local screenshot gallery and lazy session image extraction where source logs include images. |
 
 ### Measure
 
-| Page | Description |
-|------|-------------|
-| **Output** | Generated code volume by language, model usage table *(token breakdown temporarily hidden)* |
-| **Burndown** | Monthly AI token budget progress with projections *(temporarily disabled)* |
-| **Patterns** | 7×24 activity heatmap and work-life balance signals |
+| Page | Status | Description |
+| --- | --- | --- |
+| Output | Supported | Generated code volume by language, workspace, model, and harness. |
+| Token Economy | Supported | Local token ledger, measured/tokenized/estimated/correlated/unknown confidence labels, static local pricing assumptions, savings estimators, cost estimate, calls saved, dashboard charts, filters, history, and drilldowns. Prompt-text repeated-prompt analysis is disabled by default. |
+| Patterns | Supported | Activity heatmaps, project patterns, work-life balance signals, and workflow clustering. |
+| Burndown | Hidden in localhost MVP | Legacy token budget page stays gated while Token Economy owns current token/cost reporting. |
 
 ### Improve
 
-| Page | Description |
-|------|-------------|
-| **Anti-Patterns** | Five practice score cards with severity ratings, concrete actions, and example prompts. 45 editable markdown rules plus a coverage heatmap |
-| **Rule Editor** | Create, edit, and tune detection rules visually or as raw markdown. Live-test against your data |
-| **Rule Playground** | Interactive REPL for the rule DSL with field browser, function catalog, and metric list |
-| **Data Explorer** | Browse session fields, view distributions, run ad-hoc filters |
-| **Skill Finder** | Discover repeated prompt patterns and matching community skills from the open-source catalog |
-| **Context Health** | Overall context score, agentic readiness checklist, workspace context map, AI-powered instruction-file review |
+| Page | Status | Description |
+| --- | --- | --- |
+| Anti-Patterns | Supported | Built-in and local rule findings, score cards, coverage, editor, and rule heatmap. The app ships 45 built-in rules and the localhost Rules view must show those 45 built-ins. A score of 100 means no loaded rule crossed its threshold for the current data; it does not mean perfect usage. |
+| Skill Finder Lite | Supported | Offline repeated-prompt clustering, deterministic triage, local `SKILL.md` draft generation, and browser download. Community catalog discovery is disabled in the offline MVP. |
+| Context Health | Supported | Tool-profile-aware checks for Codex, Claude Code, GitHub Copilot, OpenCode, or mixed usage. Codex-only workspaces are not penalized for missing Claude or Copilot files. |
+| Context Management | Supported | Context utilization, saturation, compaction, limited-session, and score-history signals. |
+| Hardening | Supported inside Context Health | Local rubric for instructions, repo system of record, progressive disclosure, state continuity, initialization, scope control, verification ladder, runtime observability, tool safety, feedback promotion, and clean exit. Shows evidence, missing checks, not-applicable checks, score history, and next action. |
 
-### Level Up
+### Explore, Level Up, Privacy
 
-| Page | Description |
-|------|-------------|
-| **Learning Center** | Personalized quizzes and code-comparison rounds generated from your actual usage |
-| **Achievements** | XP-based progression with Bronze → Silver → Gold → Diamond tiers |
-| **Agentic SDLC** | How you use AI across the full software-development lifecycle |
-| **Share** | Generate a shareable stat card |
+| Page | Status | Description |
+| --- | --- | --- |
+| Data Explorer | Supported | Local schema browser, distributions, and ad-hoc field exploration. |
+| Rule Playground | Supported | Offline DSL field browser, function catalog, metrics, parser coverage, parser preview, and expression evaluation. |
+| Learning | Supported under Level Up | Deterministic offline quizzes, resource suggestions, code-comparison rounds, and did-you-know cards generated from local analytics/templates. |
+| Achievements | Supported under Level Up | XP, streaks, achievement state, and local persistence through `~/.ai-engineer-coach/view-state.json`. |
+| Agentic SDLC | Explicit unsupported state in localhost MVP | Fails closed with a placeholder; no network behavior. |
+| Share | Explicit unsupported state in localhost MVP | Fails closed with a placeholder; no social share/network behavior in MVP. |
+| Privacy | Supported | Read/write inventory, offline status, MVP upload status, local full-prompt persistence setting, cache clear, and redacted export. |
 
----
+## Privacy And Offline Model
 
-## Privacy
+Default mode is offline. The MVP must not call GitHub APIs, Microsoft services, Copilot LLM APIs, OpenAI/Anthropic APIs, remote catalogs, or social sharing endpoints.
 
-- **Read-only** — the extension never modifies your session files
-- **Local analysis** — all parsing and analytics run entirely on your machine
-- **No proprietary telemetry** — the extension does not phone home or collect usage data
-- **Optional AI features** — some features (rule compiler, skill finder, context review) use the VS Code built-in Copilot language model API when explicitly invoked by the user
+Local reads are limited to configured local log/profile paths and explicitly selected context-health files. Local writes are app-owned cache, settings, progress/achievement state, local rule files created by the user, and exports requested by the user.
 
----
+Default local app storage:
 
-## Code of Conduct
+```text
+~/.ai-engineer-coach/
+```
 
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
-For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or
-contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
+Current localhost files there include parsed analytics cache, sidebar stats, `view-state.json`, and `settings.json`.
 
-## Trademarks
+Redacted local exports must not contain:
 
-This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft
-trademarks or logos is subject to and must follow
-[Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks/usage/general).
-Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship.
-Any use of third-party trademarks or logos are subject to those third-party's policies.
+- prompts or responses,
+- file paths, repo names, or workspace names,
+- exact timestamps,
+- screenshots,
+- raw session/request/workspace identifiers,
+- code snippets,
+- tool confirmations,
+- TODO snapshots,
+- custom instructions,
+- auth tokens or environment variables.
+
+Exports may include aggregate counts, score buckets, confidence breakdowns, and aggregate Token Economy totals/savings, with raw identifiers replaced by per-export aliases.
+
+## Architecture
+
+The target shape separates reusable core logic from runtime-specific adapters:
+
+```text
+packages/core or src/core
+  parsers, analyzers, rules, scoring, token economy, privacy-safe exports
+
+packages/ui or src/webview
+  reused webview pages, shared components, runtime-neutral client helpers
+
+apps/local or src/local-app
+  Node localhost server, static UI host, local file/cache adapters
+
+apps/vscode or src/extension.ts
+  VS Code extension adapter, command shell, webview bridge, optional IDE integrations
+```
+
+Current localhost flow:
+
+```text
+local logs -> parser -> analyzer -> local cache -> localhost API -> reused browser UI
+```
+
+Important local endpoints include:
+
+- `GET /api/health`
+- `POST /api/reload`
+- `GET /api/dashboard`
+- `POST /api/rpc`
+- `GET /api/view-state`
+- `POST /api/view-state`
+- `GET /api/privacy/inventory`
+- `GET /api/privacy/settings`
+- `POST /api/privacy/settings`
+- `GET /api/privacy/export`
+- `POST /api/cache/clear`
+
+The browser UI should call the runtime-neutral client helpers in `src/webview/app-client.ts` and `src/webview/shared.ts`. Localhost pages should not call `acquireVsCodeApi()` or import VS Code APIs.
+
+## Contributor Workflow
+
+Work one feature at a time and keep diffs tight. Do not add network calls to MVP paths. Do not add VS Code dependencies to local app code paths.
+
+Verification expectations:
+
+| Change type | Minimum useful checks |
+| --- | --- |
+| Docs only | Run spellcheck when available. |
+| Core/parser/analyzer | Focused unit tests plus `npm run typecheck`. |
+| Server/API | Focused unit/API tests plus `npm run typecheck`. |
+| UI behavior | Playwright localhost smoke for affected pages plus `npm run typecheck`. |
+| Cross-cutting | `npm run check` when practical; record known pre-existing gaps if it cannot pass. |
+
+Before ending a completed task, record verification, inspect the diff, and commit verified work.
+
+## Upstream
+
+This project is a fork of Microsoft's AI Engineering Coach repository, adapted into an offline-first localhost app.
 
 ## License
 
@@ -148,4 +210,4 @@ Any use of third-party trademarks or logos are subject to those third-party's po
 
 ## Disclaimer
 
-This project is an open-source community effort by Microsoft employees. It is **not** an official Microsoft product and is not part of any Microsoft service or support offering. It is provided as-is with no warranties or guarantees.
+This fork is **not** an official Microsoft product and is not part of any Microsoft service or support offering. It is provided as-is with no warranties or guarantees.
